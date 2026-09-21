@@ -1,0 +1,2232 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="نظام إدارة تأمين المركبات - مكتب يطا للتأمين">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath d='M24 4 L42 11 V23 C42 34 34 41 24 44 C14 41 6 34 6 23 V11 Z' fill='%231C3557' stroke='%23C79A3D' stroke-width='2'/%3E%3Cpath d='M16 24 L21.5 29.5 L33 17' stroke='%23E4BE6E' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>مكتب يطا للتأمين</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<style>
+:root{
+  --navy:#122238;
+  --navy-2:#1C3557;
+  --navy-3:#26456F;
+  --gold:#C79A3D;
+  --gold-light:#E4BE6E;
+  --bg:#F5F2EA;
+  --card:#FFFFFF;
+  --line:#E4DFD1;
+  --text:#1B2230;
+  --muted:#6D7482;
+  --red:#B23B32;
+  --red-bg:#F6DCD8;
+  --green:#2E7D57;
+  --green-bg:#E1F0E6;
+  --amber:#B8860B;
+  --blue-light:#E4F1FB;
+  --blue-line:#AFD6F2;
+  --blue-header:#D7EAF9;
+  --green-panel:#E9F7EE;
+  --green-panel-line:#A9DDBB;
+  --green-panel-header:#D6F0DE;
+  --yellow-card:#FFF7DC;
+  --yellow-card-line:#E8D888;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  font-family:'Cairo',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+#print-area{display:none;}
+body.printing > *:not(#print-area):not(#print-exit){display:none !important;}
+body.printing #print-area{display:block !important;}
+
+/* ---------- layout ---------- */
+#app{display:flex;min-height:100vh;}
+.sidebar{
+  width:250px;flex-shrink:0;
+  background:linear-gradient(180deg,var(--navy) 0%, var(--navy-2) 100%);
+  color:#EDEFF3;
+  padding:26px 18px;
+  position:sticky;top:0;height:100vh;overflow-y:auto;
+  display:flex;flex-direction:column;gap:22px;
+}
+.brand{display:flex;align-items:center;gap:12px;padding-inline-start:2px;}
+.brand-mark{width:42px;height:42px;flex-shrink:0;}
+.brand-text h1{font-size:17px;margin:0;font-weight:800;letter-spacing:.2px;}
+.brand-text p{font-size:11.5px;margin:2px 0 0;color:var(--gold-light);font-weight:500;}
+.nav{display:flex;flex-direction:column;gap:4px;margin-top:6px;}
+.nav button{
+  display:flex;align-items:center;gap:10px;
+  background:transparent;border:none;color:#D7DBE4;
+  padding:11px 12px;border-radius:9px;font-family:inherit;
+  font-size:14.5px;font-weight:600;cursor:pointer;text-align:right;
+  transition:background .15s;
+}
+.nav button svg{width:18px;height:18px;flex-shrink:0;opacity:.85;}
+.nav button:hover{background:rgba(255,255,255,.07);}
+.nav button.active{background:var(--gold);color:var(--navy);}
+.nav button.active svg{opacity:1;}
+.sidebar-foot{margin-top:auto;font-size:11px;color:#8996AC;line-height:1.6;}
+.backup-box{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:12px;margin-top:6px;}
+.backup-box p{margin:0 0 8px;font-size:11.5px;color:#B7C1D3;}
+.backup-btn{
+  display:block;width:100%;text-align:center;background:rgba(255,255,255,.08);color:#EDEFF3;
+  border:1px solid rgba(255,255,255,.15);border-radius:7px;padding:7px 8px;font-family:inherit;
+  font-size:12px;font-weight:700;cursor:pointer;margin-bottom:6px;
+}
+.backup-btn:hover{background:rgba(255,255,255,.15);}
+.backup-btn:last-child{margin-bottom:0;}
+
+.main{flex:1;padding:30px 34px;max-width:1180px;}
+.page-head{margin-bottom:22px;}
+.page-head h2{font-size:23px;margin:0 0 4px;font-weight:800;color:var(--navy);}
+.page-head p{margin:0;color:var(--muted);font-size:13.5px;}
+
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:22px;margin-bottom:20px;
+  box-shadow:0 1px 3px rgba(18,34,56,.05), 0 1px 2px rgba(18,34,56,.04);
+}
+.card h3{margin:0 0 16px;font-size:16px;font-weight:800;color:var(--navy-3);
+  display:flex;align-items:center;gap:8px;}
+
+.grid{display:grid;gap:14px;}
+.grid.cols-3{grid-template-columns:repeat(3,1fr);}
+.grid.cols-4{grid-template-columns:repeat(4,1fr);}
+.grid.cols-2{grid-template-columns:repeat(2,1fr);}
+@media(max-width:900px){.grid.cols-3,.grid.cols-4,.grid.cols-2{grid-template-columns:1fr;}}
+
+label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px;}
+input,select,textarea{
+  width:100%;padding:10px 11px;border:1.5px solid var(--line);border-radius:9px;
+  font-family:inherit;font-size:14px;color:#0A0A0A;background:#E3F6E7;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--gold);background:#D7F1DD;}
+.field{margin-bottom:2px;}
+.field.price-red input{background:var(--red-bg);border-color:var(--red);font-weight:700;color:var(--red);}
+.field.price-red label{color:var(--red);}
+
+.btn{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--navy-3);color:#fff;border:none;border-radius:9px;
+  padding:10px 18px;font-family:inherit;font-weight:700;font-size:13.5px;
+  cursor:pointer;transition:filter .15s;
+}
+.btn:hover{filter:brightness(1.1);}
+.btn.gold{background:var(--gold);color:var(--navy);}
+.btn.outline{background:transparent;color:var(--navy-3);border:1.5px solid var(--navy-3);}
+.btn.danger{background:var(--red);}
+.btn.green{background:var(--green);}
+.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:7px;}
+.btn:disabled{opacity:.5;cursor:not-allowed;}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;}
+
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+th{
+  text-align:right;background:#F1EEE3;color:var(--navy);
+  padding:10px 12px;font-weight:800;font-size:12.5px;
+  border-bottom:2px solid var(--line);
+}
+td{padding:10px 12px;border-bottom:1px solid var(--line);color:var(--text);}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:#FAF8F2;}
+.empty-row td{text-align:center;color:var(--muted);padding:26px;font-style:normal;}
+.actions-cell{display:flex;gap:6px;flex-wrap:wrap;}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11.5px;font-weight:700;}
+.badge.gold{background:#F5E7C8;color:var(--amber);}
+.badge.green{background:var(--green-bg);color:var(--green);}
+.badge.red{background:var(--red-bg);color:var(--red);}
+.badge.gray{background:#EAEAEA;color:#555;}
+
+.vehicle-row{cursor:pointer;}
+.select-bar{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:6px;}
+.select-bar .field{flex:1;min-width:220px;}
+.link-btn{background:none;border:none;color:var(--navy-3);font-weight:700;cursor:pointer;font-family:inherit;font-size:13px;padding:0;text-decoration:underline;}
+
+.summary-row{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;}
+.stat{
+  flex:1;min-width:150px;background:#F8F6EF;border:1px solid var(--line);
+  border-radius:11px;padding:14px 16px;
+}
+.stat .num{font-size:20px;font-weight:800;color:var(--navy);}
+.stat.remaining .num{color:var(--red);}
+.stat.paid .num{color:var(--green);}
+.stat span.lbl{font-size:12px;color:var(--muted);font-weight:600;}
+
+.policy-card{border:1.5px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;background:#fff;}
+.policy-card.current{border-color:var(--gold);}
+
+/* modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(15,22,35,.55);
+  display:flex;align-items:center;justify-content:center;z-index:999;padding:16px;
+}
+.modal{
+  background:#fff;border-radius:14px;max-width:520px;width:100%;
+  padding:24px;max-height:88vh;overflow-y:auto;
+}
+.modal h3{margin:0 0 16px;color:var(--navy);font-size:17px;}
+.modal-close-row{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+
+.top-tag{
+  display:inline-flex;align-items:center;gap:6px;background:var(--navy);color:#fff;
+  padding:5px 13px;border-radius:20px;font-size:12.5px;font-weight:700;margin-bottom:10px;
+}
+.top-tag.gold{background:var(--gold);color:var(--navy);}
+
+#save-toast{
+  position:fixed;bottom:18px;left:18px;background:var(--navy);color:#fff;
+  padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;
+  box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:1200;opacity:0;
+  transition:opacity .25s;pointer-events:none;
+}
+
+
+/* cloud sync */
+.sync-badge{font-size:11.5px;font-weight:700;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,.07);color:#B7C1D3;line-height:1.5;margin-bottom:8px;}
+.sync-badge.ok{color:#9BE0B7;background:rgba(46,125,87,.22);}
+.sync-badge.warn{color:#F3D58A;background:rgba(199,154,61,.2);}
+.sync-badge.err{color:#FFC4BE;background:rgba(178,59,50,.35);}
+.mode-banner{border-radius:10px;padding:11px 14px;margin-bottom:16px;font-size:13px;font-weight:600;line-height:1.7;}
+.mode-banner.warn{background:#FFF3D6;border:1px solid #E8D888;color:#7A5A06;}
+#alert-root .modal-overlay{z-index:1500;}
+.user-line{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:#B7C1D3;margin-bottom:8px;direction:ltr;}
+.user-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.login-wrap{width:100%;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:32px 28px;width:100%;max-width:380px;text-align:center;box-shadow:0 8px 30px rgba(18,34,56,.1);}
+.login-card h2{margin:0 0 4px;color:var(--navy);font-size:22px;font-weight:800;}
+.login-sub{margin:0 0 20px;color:var(--muted);font-size:13.5px;}
+.login-msg{min-height:22px;margin:10px 0 4px;color:var(--red);font-size:13px;font-weight:700;}
+#print-exit{display:none;}
+body.printing #print-exit{display:block;position:fixed;top:12px;left:12px;z-index:2000;background:var(--navy);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-family:inherit;font-weight:700;cursor:pointer;}
+@media print{#print-exit{display:none !important;}}
+
+@media print{
+  #print-area{padding:30px;font-family:'Cairo',sans-serif;}
+  #print-area h2{color:var(--navy);border-bottom:3px solid var(--gold);padding-bottom:8px;}
+  #print-area table{width:100%;border-collapse:collapse;margin-top:14px;}
+  #print-area th{background:#eee;padding:8px;border:1px solid #999;}
+  #print-area td{padding:8px;border:1px solid #ccc;}
+}
+
+@media (max-width:820px){
+  #app{flex-direction:column;}
+  .sidebar{width:100%;height:auto;position:relative;flex-direction:column;padding:16px;gap:14px;}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:6px;}
+  .nav button{flex:1 1 auto;justify-content:center;padding:9px 10px;font-size:13px;}
+  .nav button span{white-space:nowrap;}
+  .sidebar-foot{display:none;}
+  .main{padding:18px 16px;max-width:100%;}
+  .select-bar{flex-direction:column;align-items:stretch;}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="print-area"></div>
+<div id="modal-root"></div>
+<div id="alert-root"></div>
+<div id="save-toast"></div>
+<button id="print-exit" onclick="exitPrint()">✕ العودة إلى البرنامج</button>
+<input type="file" id="backup-file-input" accept="application/json" style="display:none" onchange="importBackupFile(this)">
+
+<script>
+
+/* In-page replacement for alert(): browser dialogs can be blocked inside embedded pages */
+window.alert=function(msg){
+  const root=document.getElementById('alert-root');
+  if(!root){return;}
+  root.innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)this.parentNode.innerHTML=''">
+      <div class="modal" style="max-width:400px;">
+        <p style="color:var(--text);font-size:14.5px;line-height:1.8;margin:0;">${esc(msg)}</p>
+        <div class="modal-close-row"><button class="btn" onclick="document.getElementById('alert-root').innerHTML=''">حسناً</button></div>
+      </div>
+    </div>`;
+};
+
+/* ============ DATA ============ */
+const DB = { customers:[], vehicleTypes:[], vehicles:[], policies:[], payments:[], generalNotes:[] };
+const UI = {
+  view:'customers',
+  editingCustomerId:null,
+  customersSearchTerm:'',
+  editingTypeId:null,
+  selectedCustomerId:null,
+  customerSearchTerm:'',
+  expandedVehicleIds:[],
+  scrollToVehicleId:null,
+  editingVehicleId:null,
+  addingPolicyVehicleId:null,
+  editingPolicyId:null,
+  checksSearchTerm:'',
+  accountsSearchTerm:'',
+  accountsOnlyOutstanding:true,
+  expiryFrom:'',
+  expiryTo:'',
+  reportDate:'',
+  editingNoteId:null,
+};
+const USAGE_OPTIONS=['خصوصي','عمومي','شحن','باص','تراكتور','مزدوج'];
+const INSURANCE_TYPES=['طرف ثالث','شامل+طرف ثالث'];
+const PAYMENT_TYPES=['نقدي','شيك','اخرى'];
+const CHECK_STATUSES=['قيد الانتظار','تم الصرف','رجع','استبدل'];
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){if(s===undefined||s===null)return'';return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(n){return (Number(n)||0).toLocaleString('en-US');}
+function todayISO(){return new Date().toISOString().slice(0,10);}
+function addDaysISO(dateStr,days){const d=new Date((dateStr||todayISO())+'T00:00:00');d.setDate(d.getDate()+days);return d.toISOString().slice(0,10);}
+function toEnglishDigits(str){
+  if(str===undefined||str===null)return '';
+  const map={'٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9',
+             '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9'};
+  return String(str).replace(/[٠-٩۰-۹]/g,c=>map[c]!==undefined?map[c]:c);
+}
+function fmtDate(iso){
+  if(!iso)return '-';
+  const parts=String(iso).split('-');
+  if(parts.length!==3)return esc(iso);
+  const [y,m,d]=parts;
+  return `${d}/${m}/${y}`;
+}
+function renderDateInput(id,iso,onCompleteFn){
+  const parts=(iso||'').split('-');
+  const y=parts[0]||'', m=parts[1]||'', d=parts[2]||'';
+  return `
+    <div class="date-triple" style="display:flex;gap:4px;align-items:center;">
+      <input type="text" inputmode="numeric" lang="en" maxlength="2" placeholder="DD" value="${esc(d)}" style="width:52px;text-align:center;padding:10px 4px;" oninput="handleDatePart(this,'${id}','d','${onCompleteFn||''}')" onblur="padDatePart(this)">
+      <span style="color:var(--muted);font-weight:700;">/</span>
+      <input type="text" inputmode="numeric" lang="en" maxlength="2" placeholder="MM" value="${esc(m)}" style="width:52px;text-align:center;padding:10px 4px;" oninput="handleDatePart(this,'${id}','m','${onCompleteFn||''}')" onblur="padDatePart(this)">
+      <span style="color:var(--muted);font-weight:700;">/</span>
+      <input type="text" inputmode="numeric" lang="en" maxlength="4" placeholder="YYYY" value="${esc(y)}" style="width:74px;text-align:center;padding:10px 4px;" oninput="handleDatePart(this,'${id}','y','${onCompleteFn||''}')">
+      <input type="hidden" id="${id}" value="${esc(iso||'')}">
+    </div>
+  `;
+}
+function handleDatePart(inputEl,hiddenId,part,onCompleteFn){
+  inputEl.value=toEnglishDigits(inputEl.value).replace(/[^0-9]/g,'');
+  const maxLen=part==='y'?4:2;
+  if(inputEl.value.length>maxLen)inputEl.value=inputEl.value.slice(0,maxLen);
+  const container=inputEl.closest('.date-triple');
+  const parts=container.querySelectorAll('input[type="text"]');
+  const dInput=parts[0], mInput=parts[1], yInput=parts[2];
+  if(inputEl.value.length===maxLen){
+    if(part==='d')mInput.focus();
+    else if(part==='m')yInput.focus();
+  }
+  const hidden=document.getElementById(hiddenId);
+  if(dInput.value.length>=1 && mInput.value.length>=1 && yInput.value.length===4){
+    const dd=dInput.value.padStart(2,'0');
+    const mm=mInput.value.padStart(2,'0');
+    hidden.value=`${yInput.value}-${mm}-${dd}`;
+  }else{
+    hidden.value='';
+  }
+  if(onCompleteFn && hidden.value){
+    window[onCompleteFn](hidden.value);
+  }
+}
+function padDatePart(inputEl){
+  if(inputEl.placeholder!=='YYYY' && inputEl.value.length===1){
+    inputEl.value='0'+inputEl.value;
+    inputEl.dispatchEvent(new Event('input',{bubbles:false}));
+  }
+}
+
+/* ============ FIREBASE SETTINGS  (fill these in — see the setup guide) ============ */
+const FIREBASE_CONFIG={
+  apiKey:"AIzaSyAa2X_t1He_MTVtLVEObrnVUIU6sYpBVNc",
+  authDomain:"ismael-42b38.firebaseapp.com",
+  databaseURL:"https://ismael-42b38-default-rtdb.firebaseio.com",
+  projectId:"ismael-42b38",
+  storageBucket:"ismael-42b38.firebasestorage.app",
+  messagingSenderId:"230358719301",
+  appId:"1:230358719301:web:0afa633b798981135d3c2c"
+};
+/* false = anyone who opens the link enters directly (no e-mail, no sign-up; Firebase "Anonymous" sign-in runs silently).
+   true  = show the e-mail/password login screen (accounts created in the Firebase console). */
+const REQUIRE_LOGIN=false;
+const FIREBASE_CONFIGURED=!!FIREBASE_CONFIG.apiKey && !/^PASTE/.test(FIREBASE_CONFIG.apiKey) && !!FIREBASE_CONFIG.databaseURL && !/PASTE/.test(FIREBASE_CONFIG.databaseURL);
+
+/* ============ STORAGE (Firebase Realtime Database + local fallback) ============ */
+/* Data lives in Firebase Realtime Database (opened from any device after login). Each record is
+   stored under a small number of "shard" nodes:
+     yatta_insurance/<entity>/sNN/items/<recordId> = "<record as JSON string>"
+   A record edited on one device only touches its own key, so two people editing
+   different records never overwrite each other. A deleted record is removed (null).
+   If Firebase is not configured / not reachable the page falls back to this browser's localStorage. */
+const KEYS=['customers','vehicleTypes','vehicles','policies','payments','generalNotes'];
+const SHARDS={customers:16,vehicleTypes:1,vehicles:16,policies:16,payments:32,generalNotes:4};
+const LS_PREFIX='yatta_insurance_v1__';
+const SYNC={mode:'loading',state:'ok',canWrite:true,user:'',online:true,localReason:'',lastErr:null};
+let CLOUD=null, INITIAL_DONE=false, __pendingRemoteRender=false, __pendingSaves=0;
+const sent={}, inflight={}, remoteLast={}, definitive={};
+KEYS.forEach(k=>{sent[k]=new Map();inflight[k]=new Map();remoteLast[k]=new Map();definitive[k]=false;});
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function useCap(name){
+  try{ if(window.claude && typeof window.claude.use==='function') return await window.claude.use(name); }
+  catch(e){ console.warn('capability unavailable:',name,e); }
+  return null;
+}
+function byId(a,b){const x=String(a.id),y=String(b.id);return x<y?-1:x>y?1:0;}
+
+/* ---- toasts & status badge ---- */
+function showToast(msg,bg,ms){
+  const t=document.getElementById('save-toast');
+  if(!t)return;
+  t.style.background=bg;
+  t.textContent=msg;
+  t.style.opacity='1';
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer=setTimeout(()=>{t.style.opacity='0';},ms);
+}
+function showSavedToast(){ showToast('✓ تم الحفظ','var(--navy)',1400); }
+function showInfoToast(msg,ms){ showToast(msg,'var(--navy-3)',ms||3000); }
+function showSaveErrorToast(err){
+  const denied=err&&err.code==='permission_denied';
+  showToast(denied?'⛔ لا تملك صلاحية الحفظ — تحقق من قواعد Realtime Database':'⚠ فشل حفظ البيانات! سنعيد المحاولة تلقائياً — تحقق من الاتصال','var(--red)',5000);
+}
+function syncBadgeHTML(){
+  if(SYNC.mode==='cloud'){
+    if(!SYNC.online) return '<div class="sync-badge warn">📡 لا يوجد اتصال بالإنترنت — ستُرسل التغييرات عند عودته</div>';
+    if(SYNC.state==='error') return '<div class="sync-badge err">⚠ تعذّر حفظ بعض التغييرات — تتم إعادة المحاولة</div>';
+    if(__pendingSaves>0) return '<div class="sync-badge">⟳ جارٍ الحفظ...</div>';
+    return '<div class="sync-badge ok">☁ متصل بـ Firebase — تُحفظ البيانات تلقائياً وتظهر على كل الأجهزة</div>';
+  }
+  return '<div class="sync-badge warn">⚠ حفظ محلي على هذا الجهاز فقط</div>';
+}
+function updateSyncBadge(){
+  const el=document.getElementById('sync-badge');
+  if(el)el.innerHTML=syncBadgeHTML();
+}
+function modeBannerHTML(){
+  if(SYNC.mode==='local'){
+    const why=SYNC.localReason==='config'
+      ? 'لم يتم ضبط إعدادات Firebase داخل الملف بعد (انظر دليل الإعداد).'
+      : 'تعذّر تحميل Firebase (تحقق من اتصال الإنترنت ثم أعد فتح الصفحة).';
+    return '<div class="mode-banner warn">⚠ '+why+' البيانات التي تدخلها الآن محفوظة على هذا الجهاز فقط ولن تظهر على الأجهزة الأخرى.</div>';
+  }
+  return '';
+}
+function bumpSaving(d){ __pendingSaves+=d; updateSyncBadge(); }
+
+/* ---- sharding ---- */
+function shardOf(key,id){
+  const s=String(id);let h=5381;
+  for(let i=0;i<s.length;i++){h=((h<<5)+h+s.charCodeAt(i))|0;}
+  return 's'+String(Math.abs(h)%SHARDS[key]).padStart(2,'0');
+}
+
+/* ---- write queue: one write at a time per document, max 3 documents in parallel ---- */
+const __writeQueue=[]; let __activeWrites=0; const __docChains=new Map();
+function enqueueGlobal(job){
+  return new Promise((res,rej)=>{__writeQueue.push({job,res,rej});pumpWrites();});
+}
+function pumpWrites(){
+  while(__activeWrites<3 && __writeQueue.length){
+    const w=__writeQueue.shift();__activeWrites++;
+    w.job().then(w.res,w.rej).finally(()=>{__activeWrites--;pumpWrites();});
+  }
+}
+async function writeShardDoc(path,patch){
+  for(let attempt=0;;attempt++){
+    try{ await CLOUD.writeItems(path,patch); return; }
+    catch(e){
+      const retryable=e && (e.code==='unavailable'||e.code==='resource_exhausted');
+      if(!retryable||attempt>=4) throw e;
+      await sleep(700*Math.pow(2,attempt)+Math.random()*400);
+    }
+  }
+}
+function queueDocWrite(key,shard,patch){
+  const path=key+'/'+shard;
+  const prev=__docChains.get(path)||Promise.resolve();
+  const p=prev.catch(()=>{}).then(()=>enqueueGlobal(()=>writeShardDoc(path,patch)));
+  __docChains.set(path,p);
+  p.catch(()=>{}).then(()=>{if(__docChains.get(path)===p)__docChains.delete(path);});
+  return p;
+}
+
+/* ---- diff local array against what was already sent ---- */
+function diffKey(key){
+  const cur=new Map();
+  DB[key].forEach(r=>{if(r&&r.id!==undefined&&r.id!==null)cur.set(String(r.id),JSON.stringify(r));});
+  const changes=[];
+  cur.forEach((json,id)=>{if(sent[key].get(id)!==json)changes.push({id,json,prev:sent[key].get(id)});});
+  sent[key].forEach((json,id)=>{if(!cur.has(id))changes.push({id,json:'',prev:json});});
+  return changes;
+}
+
+let __retryTimer=null;
+function scheduleRetry(){
+  if(__retryTimer)return;
+  __retryTimer=setTimeout(async()=>{
+    __retryTimer=null;
+    for(const k of KEYS){await saveKey(k);}
+    if(!__retryTimer && __pendingSaves===0){SYNC.state='ok';updateSyncBadge();}
+  },6000);
+}
+
+/* Every screen calls saveKey('<entity>') right after changing DB.<entity>; it sends only what changed. */
+async function saveKey(key){
+  if(!CLOUD)return saveKeyLocal(key);
+  if(!SYNC.canWrite){
+    showInfoToast('👁 صلاحية عرض فقط — لم يتم حفظ التعديل',3500);
+    revertToRemote(key);
+    return;
+  }
+  const changes=diffKey(key);
+  if(!changes.length)return;
+  const byShard=new Map();
+  for(const c of changes){
+    if(c.json==='')sent[key].delete(c.id);else sent[key].set(c.id,c.json);
+    inflight[key].set(c.id,c.json);
+    const sh=shardOf(key,c.id);
+    if(!byShard.has(sh))byShard.set(sh,[]);
+    byShard.get(sh).push(c);
+  }
+  bumpSaving(1);
+  const results=await Promise.all([...byShard.entries()].map(([sh,list])=>{
+    const patch={};list.forEach(c=>{patch[c.id]=c.json;});
+    return queueDocWrite(key,sh,patch).then(()=>({ok:true,list}),err=>({ok:false,list,err}));
+  }));
+  let failed=false;
+  for(const r of results){
+    for(const c of r.list){
+      if(inflight[key].get(c.id)===c.json)inflight[key].delete(c.id);
+      if(!r.ok){
+        const cur=sent[key].get(c.id);
+        const unchangedSince=(c.json===''?cur===undefined:cur===c.json);
+        if(unchangedSince){ if(c.prev===undefined)sent[key].delete(c.id);else sent[key].set(c.id,c.prev); }
+      }
+    }
+    if(!r.ok){failed=true;SYNC.lastErr=r.err;console.error('cloud save failed',key,r.err);}
+  }
+  __pendingSaves--;
+  if(failed){
+    SYNC.state='error';updateSyncBadge();showSaveErrorToast(SYNC.lastErr);scheduleRetry();
+  }else{
+    if(SYNC.state==='error'&&__pendingSaves===0)SYNC.state='ok';
+    updateSyncBadge();showSavedToast();
+  }
+}
+
+/* ---- apply what the server has (merging with local edits that are still on their way) ---- */
+function applyRemote(key,R){
+  remoteLast[key]=R;
+  const local=new Map();
+  DB[key].forEach(r=>{if(r&&r.id!==undefined&&r.id!==null)local.set(String(r.id),r);});
+  const ids=new Set([...R.keys(),...local.keys(),...inflight[key].keys()]);
+  const out=[];
+  ids.forEach(id=>{
+    let json;
+    if(inflight[key].has(id)){
+      const v=inflight[key].get(id);json=(v===''?undefined:v);
+    }else{
+      const lj=local.has(id)?JSON.stringify(local.get(id)):undefined;
+      const sj=sent[key].get(id);
+      if(lj!==sj){ json=lj; }               /* local change not sent yet: keep it */
+      else{
+        json=R.get(id);
+        if(json===undefined)sent[key].delete(id);else sent[key].set(id,json);
+      }
+    }
+    if(json===undefined)return;
+    const l=local.get(id);
+    if(l && JSON.stringify(l)===json)out.push(l);
+    else{try{out.push(JSON.parse(json));}catch(e){console.warn('bad record',key,id);}}
+  });
+  out.sort(byId);
+  const changed=JSON.stringify(out)!==JSON.stringify(DB[key]);
+  if(changed)DB[key]=out;
+  return changed;
+}
+function revertToRemote(key){
+  sent[key]=new Map(remoteLast[key]);
+  const out=[];
+  remoteLast[key].forEach(json=>{try{out.push(JSON.parse(json));}catch(e){}});
+  out.sort(byId);
+  DB[key]=out;
+}
+
+/* ---- live updates coming from other devices ---- */
+function sanitizeUI(){
+  if(UI.selectedCustomerId && !getCustomer(UI.selectedCustomerId))UI.selectedCustomerId=null;
+  if(UI.editingCustomerId && !getCustomer(UI.editingCustomerId))UI.editingCustomerId=null;
+  if(UI.editingTypeId && !getVehicleType(UI.editingTypeId))UI.editingTypeId=null;
+  if(UI.editingVehicleId && !getVehicle(UI.editingVehicleId))UI.editingVehicleId=null;
+  if(UI.addingPolicyVehicleId && !getVehicle(UI.addingPolicyVehicleId))UI.addingPolicyVehicleId=null;
+  if(UI.editingPolicyId && !getPolicy(UI.editingPolicyId))UI.editingPolicyId=null;
+  if(UI.editingNoteId && !DB.generalNotes.find(n=>n.id===UI.editingNoteId))UI.editingNoteId=null;
+  UI.expandedVehicleIds=(UI.expandedVehicleIds||[]).filter(id=>getVehicle(id));
+}
+function formIsDirty(){
+  const els=document.querySelectorAll('#main input:not([type=hidden]):not([type=checkbox]):not([type=radio]), #main textarea');
+  for(const el of els){if(el.value!==el.defaultValue)return true;}
+  for(const s of document.querySelectorAll('#main select')){
+    for(const o of s.options){if(o.selected!==o.defaultSelected)return true;}
+  }
+  return false;
+}
+function userIsBusy(){
+  const mr=document.getElementById('modal-root'), ar=document.getElementById('alert-root');
+  if((mr&&mr.children.length)||(ar&&ar.children.length))return true;
+  const a=document.activeElement;
+  if(a&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|submit)$/.test(a.type))))return true;
+  return formIsDirty();
+}
+function tryRemoteRender(){
+  if(userIsBusy())return false;
+  const y=window.scrollY;
+  renderApp();
+  window.scrollTo(0,y);
+  __pendingRemoteRender=false;
+  return true;
+}
+function onRemoteChange(){
+  sanitizeUI();
+  if(!tryRemoteRender()){
+    __pendingRemoteRender=true;
+    showInfoToast('🔄 وصلت تحديثات من جهاز آخر — ستظهر عند إنهاء الإدخال الحالي',3500);
+  }
+}
+setInterval(()=>{if(__pendingRemoteRender)tryRemoteRender();},2000);
+
+const __unsubs=[];
+function subscribeAll(){
+  return Promise.all(KEYS.map(key=>new Promise(resolve=>{
+    let finished=false;
+    const done=()=>{if(!finished){finished=true;resolve();}};
+    setTimeout(done,8000);
+    try{
+      const unsub=CLOUD.onCollection(key,snap=>{
+        const R=new Map();
+        snap.docs.forEach(d=>{
+          const data=d.data();const items=data&&data.items;
+          if(items&&typeof items==='object'){
+            Object.keys(items).forEach(id=>{const v=items[id];if(typeof v==='string'&&v!=='')R.set(id,v);});
+          }
+        });
+        const changed=applyRemote(key,R);
+        if(!snap.metadata.fromCache){definitive[key]=true;done();}
+        if(changed&&INITIAL_DONE)onRemoteChange();
+      },err=>{
+        console.error('snapshot error',key,err);
+        done();
+        if(err&&err.code==='permission_denied')showAccessDenied();
+        else{SYNC.state='error';updateSyncBadge();}
+      });
+      __unsubs.push(unsub);
+    }catch(e){console.error(e);done();}
+  })));
+}
+
+/* ---- Firebase adapter (Realtime Database) ---- */
+function makeRealtimeAdapter(){
+  const rdb=firebase.database();
+  const ROOT='yatta_insurance';
+  const norm=e=>{
+    const raw=(String((e&&e.code)||'')+' '+String((e&&e.message)||'')).toUpperCase();
+    let code=(e&&e.code)||'unknown';
+    if(raw.includes('PERMISSION'))code='permission_denied';
+    else if(/NETWORK|DISCONNECT|UNAVAILABLE|EXPIRED/.test(raw))code='unavailable';
+    return {code,message:(e&&e.message)||''};
+  };
+  return {
+    async writeItems(path,patch){
+      const upd={};
+      Object.keys(patch).forEach(id=>{upd[id]=(patch[id]===''?null:patch[id]);}); /* null = delete the record */
+      try{ await rdb.ref(ROOT+'/'+path+'/items').update(upd); }
+      catch(e){ throw norm(e); }
+    },
+    onCollection(name,next,err){
+      const ref=rdb.ref(ROOT+'/'+name);
+      const cb=snap=>{
+        const val=snap.val()||{};
+        const docs=Object.keys(val).map(id=>({id,data:()=>val[id]}));
+        next({docs,metadata:{fromCache:false}});
+      };
+      ref.on('value',cb,e=>{ if(err)err(norm(e)); });
+      return ()=>{ try{ref.off('value',cb);}catch(e){} };
+    }
+  };
+}
+
+/* ---- local fallback (browser storage of this device only) ---- */
+function hasNativeStorage(){
+  return typeof window!=='undefined' && window.storage && typeof window.storage.get==='function' && typeof window.storage.set==='function';
+}
+function hasLocalStorage(){
+  try{const k='__yatta_test__';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}
+  catch(e){return false;}
+}
+function lsGet(key){
+  try{const raw=localStorage.getItem(LS_PREFIX+key);return raw===null?null:raw;}
+  catch(e){return null;}
+}
+function lsSet(key,value){
+  try{localStorage.setItem(LS_PREFIX+key,value);return true;}
+  catch(e){console.warn('localStorage set failed',key,e);return false;}
+}
+async function saveKeyLocal(key){
+  const value=JSON.stringify(DB[key]);
+  let ok=false;
+  if(hasNativeStorage()){
+    try{const res=await window.storage.set(key,value,false);if(res)ok=true;}
+    catch(e){console.warn('native storage set failed',key,e);}
+  }
+  const localOk=lsSet(key,value);
+  if(localOk||ok){showSavedToast();}
+  else{console.error('all storage methods failed for',key);showSaveErrorToast();}
+}
+async function loadKeyRawLocal(key){
+  const local=lsGet(key);
+  if(local!==null)return local;
+  if(hasNativeStorage()){
+    try{
+      const res=await window.storage.get(key,false);
+      if(res&&res.value!==undefined){lsSet(key,res.value);return res.value;}
+    }catch(e){/* not present */}
+  }
+  return null;
+}
+async function loadAllLocal(){
+  if(!hasLocalStorage()){
+    document.getElementById('modal-root').innerHTML=`
+      <div class="modal-overlay">
+        <div class="modal" style="max-width:440px;">
+          <h3>تعذّر تفعيل الحفظ</h3>
+          <p style="font-size:14px;">متصفحك يمنع تخزين البيانات محلياً (مثلاً بسبب وضع التصفح الخاص/incognito أو إعدادات الخصوصية). الرجاء فتح الصفحة في وضع تصفح عادي، أو من متصفح آخر، حتى يعمل الحفظ التلقائي بشكل صحيح.</p>
+          <div class="modal-close-row"><button class="btn outline" onclick="closeModal()">متابعة على أي حال</button></div>
+        </div>
+      </div>`;
+  }
+  for(const key of KEYS){
+    try{const raw=await loadKeyRawLocal(key);DB[key]=raw?JSON.parse(raw):[];}
+    catch(e){DB[key]=[];}
+  }
+  await seedDefaultTypes();
+  await migrateLegacy();
+}
+
+/* ---- first-run data preparation ---- */
+async function seedDefaultTypes(){
+  if(DB.vehicleTypes.length>0)return;
+  if(CLOUD && (!definitive.vehicleTypes || !SYNC.canWrite))return;
+  /* fixed ids: if two devices seed at the same moment they write the very same records */
+  DB.vehicleTypes=[
+    {id:'d1_vt',name:'سيارة خاصة'},
+    {id:'d2_vt',name:'شاحنة'},
+    {id:'d3_vt',name:'باص'},
+    {id:'d4_vt',name:'دراجة نارية'},
+    {id:'d5_vt',name:'تراكتور'}
+  ];
+  await saveKey('vehicleTypes');
+}
+async function migrateLegacy(){
+  /* --- legacy data: insurance fields used to live on the vehicle itself; each insurance
+     period is now its own "policy" so a vehicle can be renewed without losing history --- */
+  let needMigrate=false;
+  DB.vehicles.forEach(v=>{
+    if(v.startDate!==undefined || v.agreedPrice!==undefined || v.insuranceType!==undefined){
+      needMigrate=true;
+      const policy={
+        id:uid(), vehicleId:v.id,
+        insuranceType:v.insuranceType||'طرف ثالث',
+        vehiclePrice:v.vehiclePrice||'',
+        startDate:v.startDate||'',
+        endDate:v.endDate||'',
+        agreedPrice:v.agreedPrice||0
+      };
+      DB.policies.push(policy);
+      DB.payments.forEach(p=>{
+        if(p.vehicleId===v.id && !p.policyId){p.policyId=policy.id;delete p.vehicleId;}
+      });
+      delete v.insuranceType;delete v.vehiclePrice;delete v.startDate;delete v.endDate;delete v.agreedPrice;
+    }
+  });
+  if(needMigrate){
+    await saveKey('vehicles');
+    await saveKey('policies');
+    await saveKey('payments');
+  }
+  /* --- legacy label: 'شامل' -> 'شامل+طرف ثالث' --- */
+  let needMigrateInsType=false;
+  DB.policies.forEach(p=>{
+    if(p.insuranceType==='شامل'){p.insuranceType='شامل+طرف ثالث';needMigrateInsType=true;}
+  });
+  if(needMigrateInsType){await saveKey('policies');}
+}
+function offerLocalUpload(){
+  /* data saved earlier in this browser (before the shared database existed) can be uploaded once */
+  if(lsGet('__upload_offer_done')!==null)return;
+  const localData={};let has=false;
+  KEYS.forEach(k=>{
+    try{const raw=lsGet(k);const arr=raw?JSON.parse(raw):[];if(Array.isArray(arr)&&arr.length){localData[k]=arr;if(k!=='vehicleTypes')has=true;}}
+    catch(e){}
+  });
+  const cloudEmpty=['customers','vehicles','policies','payments','generalNotes'].every(k=>DB[k].length===0);
+  if(!has||!cloudEmpty||!SYNC.canWrite)return;
+  confirmAction('وجدنا بيانات محفوظة سابقاً على هذا الجهاز. هل تريد رفعها إلى قاعدة البيانات المشتركة حتى تظهر على كل الأجهزة؟',async()=>{
+    lsSet('__upload_offer_done','1');
+    for(const k of KEYS){if(localData[k])DB[k]=localData[k];}
+    for(const k of KEYS){await saveKey(k);}
+    await migrateLegacy();
+    sanitizeUI();renderApp();
+  });
+  lsSet('__upload_offer_done','1');
+}
+
+/* ---- login screen / auth ---- */
+function showLogin(msg){
+  document.getElementById('app').innerHTML=`
+    <div class="login-wrap">
+      <div class="login-card">
+        <svg class="brand-mark" style="width:56px;height:56px;margin-bottom:10px;" viewBox="0 0 48 48" fill="none">
+          <path d="M24 4 L42 11 V23 C42 34 34 41 24 44 C14 41 6 34 6 23 V11 Z" fill="#1C3557" stroke="#C79A3D" stroke-width="2"/>
+          <path d="M16 24 L21.5 29.5 L33 17" stroke="#E4BE6E" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>مكتب يطا للتأمين</h2>
+        <p class="login-sub">سجّل الدخول للوصول إلى البيانات</p>
+        <div class="field" style="text-align:right;"><label>البريد الإلكتروني</label>
+          <input id="login-email" type="email" autocomplete="username" style="direction:ltr;text-align:left;" onkeydown="if(event.key==='Enter')document.getElementById('login-pass').focus()"></div>
+        <div class="field" style="text-align:right;margin-top:10px;"><label>كلمة المرور</label>
+          <input id="login-pass" type="password" autocomplete="current-password" style="direction:ltr;text-align:left;" onkeydown="if(event.key==='Enter')doLogin()"></div>
+        <div id="login-msg" class="login-msg">${esc(msg||'')}</div>
+        <button id="login-btn" class="btn gold" style="width:100%;justify-content:center;margin-top:6px;" onclick="doLogin()">تسجيل الدخول</button>
+      </div>
+    </div>`;
+}
+function authErrorAr(code){
+  switch(code){
+    case 'auth/invalid-credential': case 'auth/wrong-password': case 'auth/user-not-found': return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+    case 'auth/invalid-email': return 'صيغة البريد الإلكتروني غير صحيحة';
+    case 'auth/too-many-requests': return 'محاولات كثيرة. انتظر قليلاً ثم حاول مرة أخرى';
+    case 'auth/network-request-failed': return 'تعذّر الاتصال بالإنترنت';
+    case 'auth/user-disabled': return 'هذا الحساب معطّل';
+    case 'auth/operation-not-allowed': return 'تسجيل الدخول بالبريد وكلمة المرور غير مفعّل في Firebase';
+    default: return 'تعذّر تسجيل الدخول ('+(code||'خطأ')+')';
+  }
+}
+async function doLogin(){
+  const email=(document.getElementById('login-email').value||'').trim();
+  const pass=document.getElementById('login-pass').value||'';
+  const msg=document.getElementById('login-msg'),btn=document.getElementById('login-btn');
+  if(!email||!pass){msg.textContent='أدخل البريد الإلكتروني وكلمة المرور';return;}
+  btn.disabled=true;msg.textContent='جارٍ تسجيل الدخول...';
+  try{ await firebase.auth().signInWithEmailAndPassword(email,pass); }
+  catch(e){ msg.textContent=authErrorAr(e&&e.code); btn.disabled=false; }
+}
+function doLogout(){
+  confirmAction('هل تريد تسجيل الخروج؟',()=>{ firebase.auth().signOut(); });
+}
+function showAccessDenied(){
+  const msg=REQUIRE_LOGIN
+    ? 'هذا الحساب غير مسموح له بقراءة البيانات. تأكد أن البريد الإلكتروني مضاف في قواعد Realtime Database (Rules) ثم أعد المحاولة.'
+    : 'قواعد قاعدة البيانات لا تسمح بالوصول. تأكد من تفعيل «الدخول المجهول» (Anonymous) في Authentication ومن نشر القواعد كما في الدليل، ثم أعد المحاولة.';
+  const btn=REQUIRE_LOGIN
+    ? '<button class="btn outline" style="width:100%;justify-content:center;" onclick="firebase.auth().signOut()">تسجيل الخروج</button>'
+    : '<button class="btn outline" style="width:100%;justify-content:center;" onclick="location.reload()">إعادة المحاولة</button>';
+  document.getElementById('app').innerHTML=`
+    <div class="login-wrap"><div class="login-card">
+      <h2 style="color:var(--red);">لا توجد صلاحية</h2>
+      <p class="login-sub" style="line-height:1.9;">${msg}</p>
+      ${btn}
+    </div></div>`;
+}
+
+/* ---- start / stop the shared database session ---- */
+let __cloudStarted=false;
+async function startCloud(user){
+  CLOUD=makeRealtimeAdapter();
+  SYNC.mode='cloud';SYNC.user=(user&&user.email)||'';SYNC.state='ok';
+  await subscribeAll();
+  if(!CLOUD)return; /* logged out while loading */
+  await seedDefaultTypes();
+  await migrateLegacy();
+  offerLocalUpload();
+  INITIAL_DONE=true;
+  sanitizeUI();
+  renderApp();
+}
+function stopCloud(){
+  __unsubs.forEach(u=>{try{u();}catch(e){}});__unsubs.length=0;
+  KEYS.forEach(k=>{DB[k]=[];sent[k]=new Map();inflight[k]=new Map();remoteLast[k]=new Map();definitive[k]=false;});
+  CLOUD=null;INITIAL_DONE=false;__pendingRemoteRender=false;
+  UI.view='customers';UI.selectedCustomerId=null;UI.editingCustomerId=null;UI.editingVehicleId=null;
+  UI.addingPolicyVehicleId=null;UI.editingPolicyId=null;UI.editingNoteId=null;UI.expandedVehicleIds=[];
+  document.getElementById('modal-root').innerHTML='';
+}
+let __anonTried=false;
+async function runStart(user){
+  __cloudStarted=true;
+  try{ await startCloud(user); }
+  catch(err){ console.error(err); document.getElementById('app').innerHTML='<div style="padding:40px;font-family:Cairo,sans-serif;color:#B23B32;">حدث خطأ أثناء تحميل البيانات. الرجاء إعادة تحميل الصفحة.</div>'; }
+}
+async function handleAuth(user){
+  if(user){
+    __anonTried=false;
+    if(__cloudStarted)return;
+    await runStart(user);
+    return;
+  }
+  if(__cloudStarted)stopCloud();
+  __cloudStarted=false;
+  if(REQUIRE_LOGIN){showLogin();return;}
+  if(__anonTried)return;
+  __anonTried=true;
+  try{ await firebase.auth().signInAnonymously(); } /* success -> onAuthStateChanged fires again with the new user */
+  catch(e){
+    if(e&&e.code==='auth/network-request-failed'){showOfflineScreen();return;}
+    console.warn('anonymous sign-in unavailable, continuing without sign-in',e);
+    await runStart(null);
+  }
+}
+function showOfflineScreen(){
+  document.getElementById('app').innerHTML=`
+    <div class="login-wrap"><div class="login-card">
+      <h2>لا يوجد اتصال</h2>
+      <p class="login-sub" style="line-height:1.9;">تعذّر الاتصال بالإنترنت. تحقق من الشبكة ثم أعد المحاولة.</p>
+      <button class="btn gold" style="width:100%;justify-content:center;" onclick="location.reload()">إعادة المحاولة</button>
+    </div></div>`;
+}
+window.addEventListener('online',()=>{SYNC.online=true;updateSyncBadge();});
+window.addEventListener('offline',()=>{SYNC.online=false;updateSyncBadge();});
+
+async function loadAll(){
+  const goLocal=async(reason)=>{
+    SYNC.mode='local';SYNC.localReason=reason;
+    await loadAllLocal();
+    INITIAL_DONE=true;sanitizeUI();renderApp();
+  };
+  if(!FIREBASE_CONFIGURED)return goLocal('config');
+  if(typeof firebase==='undefined'||!firebase.auth||!firebase.database)return goLocal('sdk');
+  try{ firebase.initializeApp(FIREBASE_CONFIG); }
+  catch(e){ console.error('firebase init failed',e); return goLocal('sdk'); }
+  SYNC.online=navigator.onLine!==false;
+  firebase.auth().onAuthStateChanged(handleAuth);
+}
+
+/* ============ HELPERS ============ */
+function getCustomer(id){return DB.customers.find(c=>c.id===id);}
+function getVehicle(id){return DB.vehicles.find(v=>v.id===id);}
+function getVehicleType(id){return DB.vehicleTypes.find(t=>t.id===id);}
+function getPolicy(id){return DB.policies.find(p=>p.id===id);}
+function vehiclesOfCustomer(cid){return DB.vehicles.filter(v=>v.customerId===cid);}
+function policiesOfVehicle(vid){return DB.policies.filter(p=>p.vehicleId===vid).sort((a,b)=>(b.startDate||'').localeCompare(a.startDate||''));}
+function paymentsOfPolicy(pid){return DB.payments.filter(p=>p.policyId===pid).sort((a,b)=>(a.date||'').localeCompare(b.date||''));}
+function sumPayments(pid){
+  return paymentsOfPolicy(pid).reduce((s,p)=>{
+    if(p.type==='شيك' && p.checkStatus==='رجع')return s; // bounced check: not counted as paid, amount returns to what's owed
+    return s+(Number(p.amount)||0);
+  },0);
+}
+function currentPolicy(vehicleId){
+  const pols=policiesOfVehicle(vehicleId);
+  if(pols.length===0)return null;
+  const today=todayISO();
+  const active=pols.find(p=>p.startDate && p.endDate && p.startDate<=today && p.endDate>=today);
+  if(active)return active;
+  return pols.slice().sort((a,b)=>(b.endDate||'').localeCompare(a.endDate||''))[0];
+}
+function waNumber(raw){
+  let d=String(raw||'').replace(/\D/g,'');
+  if(d.startsWith('00'))d=d.slice(2);
+  if(d.startsWith('0'))d='970'+d.slice(1);
+  if(!d.startsWith('970') && d.length<=10)d='970'+d;
+  return d;
+}
+function openWhatsapp(number,text){
+  const url='https://wa.me/'+waNumber(number)+'?text='+encodeURIComponent(text);
+  window.open(url,'_blank');
+}
+
+/* ============ BACKUP / RESTORE ============ */
+async function exportBackup(){
+  const data={
+    customers:DB.customers, vehicleTypes:DB.vehicleTypes, vehicles:DB.vehicles,
+    policies:DB.policies, payments:DB.payments, generalNotes:DB.generalNotes, exportedAt:new Date().toISOString()
+  };
+  const json=JSON.stringify(data,null,2);
+  const fname='yatta-insurance-backup-'+todayISO()+'.json';
+  const dl=await useCap('downloads');
+  if(dl){
+    try{ await dl.save({filename:fname,data:json}); showInfoToast('✓ تم تجهيز ملف النسخة الاحتياطية',2500); }
+    catch(e){ if(!e||e.code!=='declined'){ console.error(e); alert('تعذّر حفظ ملف النسخة الاحتياطية'); } }
+    return;
+  }
+  /* fallback when the page is opened as a normal file */
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url; a.download=fname;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function triggerImportBackup(){document.getElementById('backup-file-input').click();}
+function importBackupFile(input){
+  const file=input.files && input.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    let data;
+    try{ data=JSON.parse(e.target.result); }
+    catch(err){ alert('ملف النسخة الاحتياطية غير صالح'); input.value=''; return; }
+    confirmAction('سيتم استبدال جميع البيانات الحالية ببيانات ملف النسخة الاحتياطية. هل أنت متأكد؟',async ()=>{
+      DB.customers=data.customers||[];
+      DB.vehicleTypes=data.vehicleTypes||[];
+      DB.vehicles=data.vehicles||[];
+      DB.policies=data.policies||[];
+      DB.payments=data.payments||[];
+      DB.generalNotes=data.generalNotes||[];
+      for(const key of KEYS) await saveKey(key);
+      await migrateLegacy();
+      UI.selectedCustomerId=null;UI.expandedVehicleIds=[];UI.editingVehicleId=null;
+      UI.addingPolicyVehicleId=null;UI.editingPolicyId=null;
+      renderApp();
+    });
+    input.value='';
+  };
+  reader.readAsText(file);
+}
+
+/* ============ CONFIRM MODAL ============ */
+let __pendingConfirm=null;
+function confirmAction(message,cb){
+  __pendingConfirm=cb;
+  document.getElementById('modal-root').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeConfirm()">
+      <div class="modal" style="max-width:400px;">
+        <h3>تأكيد</h3>
+        <p style="color:var(--text);font-size:14px;">${esc(message)}</p>
+        <div class="modal-close-row">
+          <button class="btn outline" onclick="closeConfirm()">إلغاء</button>
+          <button class="btn danger" onclick="runConfirm()">تأكيد</button>
+        </div>
+      </div>
+    </div>`;
+}
+function closeConfirm(){__pendingConfirm=null;document.getElementById('modal-root').innerHTML='';}
+function runConfirm(){if(__pendingConfirm)__pendingConfirm();closeConfirm();}
+function closeModal(){document.getElementById('modal-root').innerHTML='';}
+
+/* ============ ICONS ============ */
+const ICONS={
+  customers:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5"/><circle cx="17" cy="8.5" r="2.6"/><path d="M15.5 13.8c2.6.3 4.5 2.3 4.5 5.2"/></svg>',
+  vehicles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l1.5-4.5A2 2 0 0 1 6.4 7h11.2a2 2 0 0 1 1.9 1.5L21 13"/><rect x="2.5" y="13" width="19" height="5" rx="1.4"/><circle cx="7" cy="18.3" r="1.6"/><circle cx="17" cy="18.3" r="1.6"/></svg>',
+  types:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.4"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.4"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.4"/></svg>',
+  checks:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 14.5h5M6 11h3"/><circle cx="16.5" cy="14" r="2"/></svg>',
+  accounts:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 9.5h19"/><circle cx="17" cy="14.5" r="1.7"/></svg>',
+  expiry:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M12 13v3.2l2.2 1.3"/></svg>',
+  report:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M11 20V4M18 20v-7"/><path d="M2.5 20h19"/></svg>',
+  notes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>'
+};
+
+/* ============ ROOT RENDER ============ */
+function setView(v){UI.view=v;UI.editingVehicleId=null;renderApp();}
+function renderApp(){
+  const app=document.getElementById('app');
+  app.innerHTML=`
+    <div class="sidebar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 48 48" fill="none">
+          <path d="M24 4 L42 11 V23 C42 34 34 41 24 44 C14 41 6 34 6 23 V11 Z" fill="#1C3557" stroke="#C79A3D" stroke-width="2"/>
+          <path d="M16 24 L21.5 29.5 L33 17" stroke="#E4BE6E" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="brand-text">
+          <h1>مكتب يطا للتأمين</h1>
+          <p>إدارة تأمين المركبات</p>
+        </div>
+      </div>
+      <div class="nav">
+        <button class="${UI.view==='customers'?'active':''}" onclick="setView('customers')">${ICONS.customers}<span>العملاء</span></button>
+        <button class="${UI.view==='vehicles'?'active':''}" onclick="setView('vehicles')">${ICONS.vehicles}<span>المركبات</span></button>
+        <button class="${UI.view==='checks'?'active':''}" onclick="setView('checks')">${ICONS.checks}<span>الشيكات</span></button>
+        <button class="${UI.view==='accounts'?'active':''}" onclick="setView('accounts')">${ICONS.accounts}<span>الحسابات</span></button>
+        <button class="${UI.view==='expiry'?'active':''}" onclick="setView('expiry')">${ICONS.expiry}<span>تنبيه انتهاء التأمين</span></button>
+        <button class="${UI.view==='report'?'active':''}" onclick="setView('report')">${ICONS.report}<span>المؤمَّن والمقبوض</span></button>
+        <button class="${UI.view==='notes'?'active':''}" onclick="setView('notes')">${ICONS.notes}<span>ملاحظات عامة</span></button>
+        <button class="${UI.view==='types'?'active':''}" onclick="setView('types')">${ICONS.types}<span>أنواع المركبات</span></button>
+      </div>
+      <div class="sidebar-foot">
+        <div id="sync-badge">${syncBadgeHTML()}</div>
+        ${SYNC.mode==='cloud'&&SYNC.user?`<div class="user-line"><span>${esc(SYNC.user)}</span><button class="link-btn" style="color:#F3D58A;" onclick="doLogout()">تسجيل الخروج</button></div>`:''}
+        <div class="backup-box">
+          <p>${SYNC.mode==='cloud'?'البيانات محفوظة تلقائياً في Firebase. يمكنك مع ذلك تنزيل نسخة احتياطية أو استيراد نسخة قديمة.':'نزّل نسخة احتياطية للاحتفاظ بالبيانات، أو استورد نسخة سابقة.'}</p>
+          <button class="backup-btn" onclick="exportBackup()">⬇ تنزيل نسخة احتياطية</button>
+          <button class="backup-btn" onclick="triggerImportBackup()">⬆ استيراد نسخة</button>
+        </div>
+      </div>
+    </div>
+    <div class="main" id="main"></div>
+  `;
+  const main=document.getElementById('main');
+  if(UI.view==='customers')renderCustomersPage(main);
+  else if(UI.view==='vehicles')renderVehiclesPage(main);
+  else if(UI.view==='types')renderTypesPage(main);
+  else if(UI.view==='checks')renderChecksPage(main);
+  else if(UI.view==='accounts')renderAccountsPage(main);
+  else if(UI.view==='expiry')renderExpiryPage(main);
+  else if(UI.view==='report')renderReportPage(main);
+  else if(UI.view==='notes')renderNotesPage(main);
+  const banner=modeBannerHTML();
+  if(banner)main.insertAdjacentHTML('afterbegin',banner);
+}
+
+/* ============ PAGE: CUSTOMERS ============ */
+function renderCustomersPage(main){
+  const editing=UI.editingCustomerId?getCustomer(UI.editingCustomerId):null;
+  const term=UI.customersSearchTerm.trim().toLowerCase();
+  let list = term ? DB.customers.filter(c=>(c.name||'').toLowerCase().includes(term) || (c.nationalId||'').includes(term)) : DB.customers;
+  list = list.slice().sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>العملاء - أصحاب المركبات</h2>
+      <p>إضافة وإدارة بيانات أصحاب المركبات</p>
+    </div>
+    <div class="card">
+      <h3>${editing?'تعديل بيانات عميل':'إضافة عميل جديد'}</h3>
+      <div class="grid cols-3">
+        <div class="field"><label>الاسم</label><input id="c-name" value="${esc(editing?editing.name:'')}" placeholder="اسم صاحب المركبة"></div>
+        <div class="field"><label>رقم الهوية</label><input id="c-id" lang="en" value="${esc(editing?editing.nationalId:'')}" placeholder="رقم الهوية" oninput="this.value=toEnglishDigits(this.value)"></div>
+        <div class="field"><label>رقم الواتس</label><input id="c-wa" lang="en" value="${esc(editing?editing.whatsapp:'')}" placeholder="05xxxxxxxx" oninput="this.value=toEnglishDigits(this.value)"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="submitCustomer()">${editing?'تحديث البيانات':'إضافة عميل'}</button>
+        ${editing?'<button class="btn outline" onclick="cancelCustomerEdit()">إلغاء</button>':''}
+      </div>
+    </div>
+    <div class="card">
+      <h3>قائمة العملاء (${DB.customers.length})</h3>
+      <div class="field" style="max-width:420px;margin-bottom:14px;">
+        <label>ابحث بأي جزء من الاسم أو رقم الهوية</label>
+        <input id="customers-search" placeholder="اكتب هنا للبحث..." value="${esc(UI.customersSearchTerm)}" oninput="onCustomersSearchInput(this.value)">
+      </div>
+      <table>
+        <thead><tr><th>الاسم</th><th>رقم الهوية</th><th>رقم الواتس</th><th>عدد المركبات</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        ${list.length===0?`<tr class="empty-row"><td colspan="5">${term?'لا يوجد عملاء مطابقين للبحث':'لا يوجد عملاء بعد'}</td></tr>`:
+          list.map(c=>`
+            <tr>
+              <td>${esc(c.name)}</td>
+              <td>${esc(c.nationalId)}</td>
+              <td>${esc(c.whatsapp)}</td>
+              <td>${vehiclesOfCustomer(c.id).length}</td>
+              <td class="actions-cell">
+                <button class="btn sm outline" onclick="viewCustomerVehicles('${c.id}')">مركباته</button>
+                <button class="btn sm outline" onclick="editCustomer('${c.id}')">تعديل</button>
+                <button class="btn sm danger" onclick="deleteCustomer('${c.id}')">حذف</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function onCustomersSearchInput(val){
+  UI.customersSearchTerm=val;
+  renderCustomersPage(document.getElementById('main'));
+  const inp=document.getElementById('customers-search');
+  if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+}
+function submitCustomer(){
+  const name=document.getElementById('c-name').value.trim();
+  const nid=document.getElementById('c-id').value.trim();
+  const wa=document.getElementById('c-wa').value.trim();
+  if(!name){alert('الرجاء إدخال الاسم');return;}
+  if(nid){
+    const duplicate=DB.customers.find(c=>c.nationalId && c.nationalId.trim()===nid && c.id!==UI.editingCustomerId);
+    if(duplicate){
+      alert('رقم الهوية هذا مسجل مسبقاً للعميل "'+duplicate.name+'". لا يمكن أن يكون لأكثر من شخص نفس رقم الهوية.');
+      return;
+    }
+  }
+  if(UI.editingCustomerId){
+    const c=getCustomer(UI.editingCustomerId);
+    c.name=name;c.nationalId=nid;c.whatsapp=wa;
+    UI.editingCustomerId=null;
+  }else{
+    DB.customers.push({id:uid(),name,nationalId:nid,whatsapp:wa});
+  }
+  saveKey('customers');renderApp();
+}
+function editCustomer(id){UI.editingCustomerId=id;renderApp();window.scrollTo(0,0);}
+function cancelCustomerEdit(){UI.editingCustomerId=null;renderApp();}
+function deleteCustomer(id){
+  const vCount=vehiclesOfCustomer(id).length;
+  const msg=vCount>0?`سيتم حذف هذا العميل و${vCount} مركبة مرتبطة به وكل فترات التأمين والدفعات الخاصة بها. هل أنت متأكد؟`:'هل تريد حذف هذا العميل؟';
+  confirmAction(msg,()=>{
+    const vIds=vehiclesOfCustomer(id).map(v=>v.id);
+    const polIds=DB.policies.filter(p=>vIds.includes(p.vehicleId)).map(p=>p.id);
+    DB.payments=DB.payments.filter(p=>!polIds.includes(p.policyId));
+    DB.policies=DB.policies.filter(p=>!vIds.includes(p.vehicleId));
+    DB.vehicles=DB.vehicles.filter(v=>v.customerId!==id);
+    DB.customers=DB.customers.filter(c=>c.id!==id);
+    saveKey('customers');saveKey('vehicles');saveKey('policies');saveKey('payments');
+    renderApp();
+  });
+}
+function viewCustomerVehicles(id){UI.view='vehicles';UI.selectedCustomerId=id;UI.customerSearchTerm='';UI.expandedVehicleIds=[];UI.editingVehicleId=null;renderApp();}
+
+/* ============ PAGE: VEHICLE TYPES ============ */
+function renderTypesPage(main){
+  const editing=UI.editingTypeId?getVehicleType(UI.editingTypeId):null;
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>أنواع المركبات</h2>
+      <p>القائمة المستخدمة عند تسجيل نوع المركبة</p>
+    </div>
+    <div class="card">
+      <h3>${editing?'تعديل نوع':'إضافة نوع مركبة'}</h3>
+      <div class="grid cols-3">
+        <div class="field"><label>اسم النوع</label><input id="t-name" value="${esc(editing?editing.name:'')}" placeholder="مثال: سيارة خاصة"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="submitType()">${editing?'تحديث':'إضافة'}</button>
+        ${editing?'<button class="btn outline" onclick="cancelTypeEdit()">إلغاء</button>':''}
+      </div>
+    </div>
+    <div class="card">
+      <h3>الأنواع المسجلة (${DB.vehicleTypes.length})</h3>
+      <table>
+        <thead><tr><th>اسم النوع</th><th>عدد المركبات</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        ${DB.vehicleTypes.length===0?`<tr class="empty-row"><td colspan="3">لا يوجد أنواع بعد</td></tr>`:
+          DB.vehicleTypes.map(t=>`
+            <tr>
+              <td>${esc(t.name)}</td>
+              <td>${DB.vehicles.filter(v=>v.vehicleTypeId===t.id).length}</td>
+              <td class="actions-cell">
+                <button class="btn sm outline" onclick="editType('${t.id}')">تعديل</button>
+                <button class="btn sm danger" onclick="deleteType('${t.id}')">حذف</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function submitType(){
+  const name=document.getElementById('t-name').value.trim();
+  if(!name){alert('الرجاء إدخال اسم النوع');return;}
+  if(UI.editingTypeId){
+    getVehicleType(UI.editingTypeId).name=name;UI.editingTypeId=null;
+  }else{
+    DB.vehicleTypes.push({id:uid(),name});
+  }
+  saveKey('vehicleTypes');renderApp();
+}
+function editType(id){UI.editingTypeId=id;renderApp();}
+function cancelTypeEdit(){UI.editingTypeId=null;renderApp();}
+function deleteType(id){
+  confirmAction('هل تريد حذف هذا النوع؟',()=>{
+    DB.vehicleTypes=DB.vehicleTypes.filter(t=>t.id!==id);
+    saveKey('vehicleTypes');renderApp();
+  });
+}
+
+/* ============ PAGE: VEHICLES ============ */
+function renderVehiclesPage(main){
+  const customer=UI.selectedCustomerId?getCustomer(UI.selectedCustomerId):null;
+
+  if(!customer){
+    const term=UI.customerSearchTerm.trim();
+    const matches = term ? DB.customers.filter(c=>(c.name||'').toLowerCase().includes(term.toLowerCase()) || (c.nationalId||'').includes(term)) : DB.customers;
+    main.innerHTML=`
+      <div class="page-head">
+        <h2>المركبات</h2>
+        <p>ابحث عن صاحب المركبة بأي جزء من اسمه لعرض بيانات مركباته وفترات تأمينها ودفعاتها</p>
+      </div>
+      <div class="card">
+        <div class="field">
+          <label>ابحث باسم صاحب المركبة</label>
+          <input id="v-customer-search" placeholder="اكتب أي جزء من الاسم أو رقم الهوية..." value="${esc(UI.customerSearchTerm)}" oninput="onCustomerSearchInput(this.value)" autofocus>
+        </div>
+        <table style="margin-top:14px;">
+          <thead><tr><th>الاسم</th><th>رقم الهوية</th><th>رقم الواتس</th><th>عدد المركبات</th><th></th></tr></thead>
+          <tbody>
+          ${matches.length===0?`<tr class="empty-row"><td colspan="5">لا يوجد عملاء مطابقين</td></tr>`:
+            matches.map(c=>`
+              <tr class="vehicle-row" onclick="selectCustomerForVehicles('${c.id}')">
+                <td>${esc(c.name)}</td>
+                <td>${esc(c.nationalId)}</td>
+                <td>${esc(c.whatsapp)}</td>
+                <td>${vehiclesOfCustomer(c.id).length}</td>
+                <td><button class="btn sm gold" onclick="event.stopPropagation();selectCustomerForVehicles('${c.id}')">اختيار</button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+    return;
+  }
+
+  const list=vehiclesOfCustomer(customer.id);
+  let html=`
+    <div class="page-head">
+      <h2>المركبات</h2>
+      <p>بيانات المركبة وفترات تأمينها (بما فيها التجديدات) والدفعات المرتبطة بكل فترة</p>
+    </div>
+    <div class="card">
+      <div class="select-bar" style="align-items:center;">
+        <div>
+          <span class="top-tag">صاحب المركبة</span>
+          <h3 style="margin:2px 0 0;">${esc(customer.name)} <span style="font-weight:500;color:var(--muted);font-size:12.5px;">(${esc(customer.nationalId)} — ${esc(customer.whatsapp)})</span></h3>
+        </div>
+        <button class="link-btn" onclick="clearCustomerSelection()">تغيير العميل</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>مركبات ${esc(customer.name)} (${list.length})</h3>
+      ${list.length===0?`<p style="color:var(--muted);padding:10px 0;">لا توجد مركبات مسجلة لهذا العميل بعد.</p>`:''}
+      ${list.length>1?`
+      <div style="margin-bottom:14px;">
+        <label style="display:block;margin-bottom:6px;">تنقّل سريع بين المركبات</label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${list.map(v=>`<button class="btn sm ${UI.expandedVehicleIds.includes(v.id)?'gold':'outline'}" onclick="jumpToVehicle('${v.id}')">مركبة ${esc(v.vehicleNumber)}</button>`).join('')}
+        </div>
+      </div>`:''}
+      <div style="display:flex;flex-direction:column;gap:10px;">
+      ${list.map(v=>{
+        const cp=currentPolicy(v.id);
+        const remaining=cp?(Number(cp.agreedPrice)||0)-sumPayments(cp.id):null;
+        const expanded=UI.expandedVehicleIds.includes(v.id);
+        const type=getVehicleType(v.vehicleTypeId);
+        return `
+        <div id="vehicle-block-${v.id}" style="border:1.5px solid ${expanded?'var(--green-panel-line)':'var(--line)'};border-radius:11px;overflow:hidden;transition:border-color .15s;">
+          <div class="vehicle-row" style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;background:${expanded?'var(--green-panel-header)':'#fff'};flex-wrap:wrap;gap:8px;" onclick="toggleVehicleExpand('${v.id}')">
+            <div style="display:flex;gap:22px;align-items:center;flex-wrap:wrap;">
+              <strong>مركبة رقم ${esc(v.vehicleNumber)}</strong>
+              <span style="font-size:13px;color:var(--muted);">${esc(v.usage)} — ${esc(type?type.name:'-')}</span>
+              ${cp?`<span class="badge ${cp.insuranceType==='شامل+طرف ثالث'?'gold':'gray'}">${esc(cp.insuranceType)}</span><span style="font-size:13px;color:var(--muted);">ينتهي: ${fmtDate(cp.endDate)}</span>`:`<span class="badge gray">لا يوجد تأمين مسجل</span>`}
+            </div>
+            ${cp?`<span class="badge ${remaining>0?'red':'green'}">المتبقي: ${fmt(remaining)} ₪</span>`:''}
+          </div>
+          ${expanded?`<div style="padding:16px;border-top:1.5px solid var(--green-panel-line);background:var(--green-panel);">${renderVehicleDetail(customer,v)}</div>`:''}
+        </div>`;
+      }).join('')}
+      </div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="startAddVehicle()">+ إضافة مركبة جديدة</button>
+      </div>
+    </div>
+  `;
+
+  if(UI.editingVehicleId==='new'){
+    html+=renderVehicleForm(customer);
+  }
+
+  main.innerHTML=html;
+  bindInsuranceTypeToggle();
+  if(UI.scrollToVehicleId){
+    const el=document.getElementById('vehicle-block-'+UI.scrollToVehicleId);
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+    UI.scrollToVehicleId=null;
+  }
+}
+function jumpToVehicle(id){
+  if(!UI.expandedVehicleIds.includes(id))UI.expandedVehicleIds.push(id);
+  UI.scrollToVehicleId=id;
+  renderApp();
+}
+
+function onCustomerSearchInput(val){UI.customerSearchTerm=val;renderVehiclesPage(document.getElementById('main'));const inp=document.getElementById('v-customer-search');if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}
+function selectCustomerForVehicles(id){
+  UI.selectedCustomerId=id||null;
+  UI.expandedVehicleIds=[];
+  UI.editingVehicleId=null;
+  UI.addingPolicyVehicleId=null;
+  UI.editingPolicyId=null;
+  renderApp();
+}
+function clearCustomerSelection(){
+  UI.selectedCustomerId=null;
+  UI.customerSearchTerm='';
+  UI.expandedVehicleIds=[];
+  UI.editingVehicleId=null;
+  UI.addingPolicyVehicleId=null;
+  UI.editingPolicyId=null;
+  renderApp();
+}
+function toggleVehicleExpand(id){
+  if(UI.editingVehicleId===id)UI.editingVehicleId=null;
+  const idx=UI.expandedVehicleIds.indexOf(id);
+  if(idx>=0){
+    UI.expandedVehicleIds.splice(idx,1);
+    if(UI.addingPolicyVehicleId===id)UI.addingPolicyVehicleId=null;
+  }else{
+    UI.expandedVehicleIds.push(id);
+  }
+  renderApp();
+}
+function startAddVehicle(){UI.editingVehicleId='new';renderApp();window.scrollTo(0,document.body.scrollHeight);}
+function startEditVehicle(id){UI.editingVehicleId=id;if(!UI.expandedVehicleIds.includes(id))UI.expandedVehicleIds.push(id);renderApp();}
+function cancelVehicleForm(){UI.editingVehicleId=null;renderApp();}
+
+function renderVehicleForm(customer){
+  const isNew=UI.editingVehicleId==='new';
+  const v=isNew?null:getVehicle(UI.editingVehicleId);
+  return `
+    <div class="card" id="vehicle-form-card">
+      <h3>${isNew?'إضافة مركبة جديدة':'تعديل بيانات المركبة'} - ${esc(customer.name)}</h3>
+      <div class="grid cols-4">
+        <div class="field"><label>رقم المركبة</label><input id="vf-number" lang="en" value="${esc(v?v.vehicleNumber:'')}" oninput="this.value=toEnglishDigits(this.value)"></div>
+        <div class="field">
+          <label>استخدام المركبة</label>
+          <select id="vf-usage">${USAGE_OPTIONS.map(u=>`<option ${v&&v.usage===u?'selected':''}>${u}</option>`).join('')}</select>
+        </div>
+        <div class="field">
+          <label>نوع المركبة</label>
+          <select id="vf-type">${DB.vehicleTypes.map(t=>`<option value="${t.id}" ${v&&v.vehicleTypeId===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>موديل السيارة</label><input id="vf-model" value="${esc(v?v.carModel:'')}" placeholder="مثال: 2018"></div>
+        <div class="field"><label>قوة المحرك</label><input id="vf-power" lang="en" value="${esc(v?v.enginePower:'')}" oninput="this.value=toEnglishDigits(this.value)"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="submitVehicle('${customer.id}')">${isNew?'حفظ المركبة':'تحديث البيانات'}</button>
+        <button class="btn outline" onclick="cancelVehicleForm()">إلغاء</button>
+      </div>
+    </div>
+  `;
+}
+function submitVehicle(customerId){
+  const number=document.getElementById('vf-number').value.trim();
+  if(!number){alert('الرجاء إدخال رقم المركبة');return;}
+  const data={
+    vehicleNumber:number,
+    usage:document.getElementById('vf-usage').value,
+    vehicleTypeId:document.getElementById('vf-type').value,
+    carModel:document.getElementById('vf-model').value.trim(),
+    enginePower:document.getElementById('vf-power').value.trim(),
+  };
+  if(UI.editingVehicleId==='new'){
+    const nv={id:uid(),customerId,...data};
+    DB.vehicles.push(nv);
+    UI.editingVehicleId=null;
+    if(!UI.expandedVehicleIds.includes(nv.id))UI.expandedVehicleIds.push(nv.id);
+    UI.addingPolicyVehicleId=nv.id;
+  }else{
+    Object.assign(getVehicle(UI.editingVehicleId),data);
+    UI.editingVehicleId=null;
+  }
+  saveKey('vehicles');renderApp();
+}
+function deleteVehicle(id){
+  confirmAction('سيتم حذف هذه المركبة وكل فترات التأمين والدفعات المرتبطة بها. هل أنت متأكد؟',()=>{
+    const polIds=DB.policies.filter(p=>p.vehicleId===id).map(p=>p.id);
+    DB.payments=DB.payments.filter(p=>!polIds.includes(p.policyId));
+    DB.policies=DB.policies.filter(p=>p.vehicleId!==id);
+    DB.vehicles=DB.vehicles.filter(v=>v.id!==id);
+    UI.expandedVehicleIds=UI.expandedVehicleIds.filter(x=>x!==id);
+    saveKey('vehicles');saveKey('policies');saveKey('payments');renderApp();
+  });
+}
+
+function renderVehicleDetail(customer,v){
+  const type=getVehicleType(v.vehicleTypeId);
+  const policies=policiesOfVehicle(v.id);
+  const cp=currentPolicy(v.id);
+
+  let html='';
+  if(UI.editingVehicleId===v.id){
+    html+=renderVehicleForm(customer);
+  }else{
+    html+=`
+      <div class="card" style="background:var(--yellow-card);border-color:var(--yellow-card-line);">
+        <div class="top-tag">مركبة رقم ${esc(v.vehicleNumber)}</div>
+        <h3>بيانات المركبة</h3>
+        <div class="grid cols-4">
+          <div><label>الاستخدام</label><div>${esc(v.usage)}</div></div>
+          <div><label>النوع</label><div>${esc(type?type.name:'-')}</div></div>
+          <div><label>موديل السيارة</label><div>${esc(v.carModel)||'-'}</div></div>
+          <div><label>قوة المحرك</label><div>${esc(v.enginePower)||'-'}</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn outline sm" onclick="startEditVehicle('${v.id}')">تعديل بيانات المركبة</button>
+          <button class="btn sm danger" onclick="deleteVehicle('${v.id}')">حذف المركبة</button>
+        </div>
+      </div>
+    `;
+  }
+
+  html+=`<div class="card"><h3>فترات التأمين (${policies.length})</h3>`;
+  if(policies.length===0 && UI.addingPolicyVehicleId!==v.id){
+    html+=`<p style="color:var(--muted);padding:6px 0 14px;">لا توجد فترة تأمين مسجلة لهذه المركبة بعد.</p>`;
+  }
+  policies.forEach(p=>{
+    if(UI.editingPolicyId===p.id){
+      html+=renderPolicyForm(v.id,p);
+    }else{
+      html+=renderPolicyCard(v,p,cp&&cp.id===p.id);
+    }
+  });
+  if(UI.addingPolicyVehicleId===v.id){
+    html+=renderPolicyForm(v.id,null);
+  }else{
+    html+=`<div class="btn-row"><button class="btn gold sm" onclick="startAddPolicy('${v.id}')">+ إضافة فترة تأمين جديدة (تجديد)</button></div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+/* --- policy (insurance period) form --- */
+function startAddPolicy(vehicleId){UI.addingPolicyVehicleId=vehicleId;UI.editingPolicyId=null;renderApp();}
+function startEditPolicy(id){UI.editingPolicyId=id;UI.addingPolicyVehicleId=null;renderApp();}
+function cancelPolicyForm(){UI.addingPolicyVehicleId=null;UI.editingPolicyId=null;renderApp();}
+
+function renderPolicyForm(vehicleId,policy){
+  const isNew=!policy;
+  const isComprehensive=(policy?policy.insuranceType:'')==='شامل+طرف ثالث';
+  return `
+    <div class="card" style="background:#FBFAF5;">
+      <h3>${isNew?'إضافة فترة تأمين جديدة':'تعديل فترة التأمين'}</h3>
+      <div class="grid cols-3">
+        <div class="field">
+          <label>نوع التأمين</label>
+          <select id="pf-insurance" onchange="bindInsuranceTypeToggle()">${INSURANCE_TYPES.map(i=>`<option ${policy&&policy.insuranceType===i?'selected':''}>${i}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>رقم البوليصة</label><input id="pf-policynum" lang="en" value="${esc(policy?policy.policyNumber:'')}" oninput="this.value=toEnglishDigits(this.value)"></div>
+        <div class="field" id="pf-vehprice-wrap" style="display:${isComprehensive?'block':'none'}">
+          <label>سعر المركبة</label>
+          <input id="pf-vehprice" type="number" lang="en" value="${policy&&policy.vehiclePrice!==undefined?policy.vehiclePrice:''}">
+        </div>
+        <div class="field"><label>تاريخ بداية التأمين</label>${renderDateInput('pf-start',policy?policy.startDate:'')}</div>
+        <div class="field"><label>تاريخ نهاية التأمين</label>${renderDateInput('pf-end',policy?policy.endDate:'')}</div>
+        <div class="field price-red"><label>السعر المتفق عليه (شيكل)</label><input id="pf-agreed" type="number" lang="en" value="${policy&&policy.agreedPrice!==undefined?policy.agreedPrice:''}"></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="submitPolicy('${vehicleId}')">${isNew?'حفظ فترة التأمين':'تحديث فترة التأمين'}</button>
+        <button class="btn outline" onclick="cancelPolicyForm()">إلغاء</button>
+      </div>
+    </div>
+  `;
+}
+function bindInsuranceTypeToggle(){
+  const sel=document.getElementById('pf-insurance');
+  const wrap=document.getElementById('pf-vehprice-wrap');
+  if(!sel||!wrap)return;
+  wrap.style.display = sel.value==='شامل+طرف ثالث' ? 'block':'none';
+}
+function submitPolicy(vehicleId){
+  const insuranceType=document.getElementById('pf-insurance').value;
+  const data={
+    vehicleId,
+    insuranceType,
+    policyNumber:document.getElementById('pf-policynum').value.trim(),
+    vehiclePrice: insuranceType==='شامل+طرف ثالث' ? (document.getElementById('pf-vehprice').value||'') : '',
+    startDate:document.getElementById('pf-start').value,
+    endDate:document.getElementById('pf-end').value,
+    agreedPrice:document.getElementById('pf-agreed').value||0,
+  };
+  if(UI.editingPolicyId){
+    Object.assign(getPolicy(UI.editingPolicyId),data);
+    UI.editingPolicyId=null;
+  }else{
+    DB.policies.push({id:uid(),...data});
+    UI.addingPolicyVehicleId=null;
+  }
+  saveKey('policies');renderApp();
+}
+function deletePolicy(id){
+  confirmAction('سيتم حذف فترة التأمين هذه وكل الدفعات المرتبطة بها. هل أنت متأكد؟',()=>{
+    DB.payments=DB.payments.filter(p=>p.policyId!==id);
+    DB.policies=DB.policies.filter(p=>p.id!==id);
+    saveKey('policies');saveKey('payments');renderApp();
+  });
+}
+
+/* --- policy display card (details + payments + summary) --- */
+function renderPolicyCard(v,policy,isCurrent){
+  const payments=paymentsOfPolicy(policy.id);
+  const paid=sumPayments(policy.id);
+  const remaining=(Number(policy.agreedPrice)||0)-paid;
+  return `
+    <div class="policy-card ${isCurrent?'current':''}">
+      <span class="top-tag ${isCurrent?'gold':''}">${fmtDate(policy.startDate)} إلى ${fmtDate(policy.endDate)}${isCurrent?' (الفترة الحالية)':''}</span>
+      <div class="grid cols-4" style="margin-top:8px;">
+        <div><label>نوع التأمين</label><div>${esc(policy.insuranceType)}</div></div>
+        <div><label>رقم البوليصة</label><div>${esc(policy.policyNumber)||'-'}</div></div>
+        ${policy.insuranceType==='شامل+طرف ثالث'?`<div><label>سعر المركبة</label><div>${fmt(policy.vehiclePrice)} ₪</div></div>`:''}
+        <div><label>السعر المتفق عليه</label><div style="color:var(--red);font-weight:800;">${fmt(policy.agreedPrice)} ₪</div></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn outline sm" onclick="startEditPolicy('${policy.id}')">تعديل الفترة</button>
+        <button class="btn sm danger" onclick="deletePolicy('${policy.id}')">حذف الفترة</button>
+        <button class="btn sm" onclick="printPolicy('${policy.id}')">طباعة PDF</button>
+        <button class="btn sm green" onclick="whatsappPolicyReminder('${policy.id}')">تذكير واتساب</button>
+      </div>
+
+      <div style="background:var(--blue-light);border:1.5px solid var(--blue-line);border-radius:12px;padding:14px;margin-top:18px;">
+        <h3 style="margin-top:0;">الدفعات</h3>
+        <div class="grid cols-4">
+          <div class="field"><label>المبلغ</label><input id="p-amount-${policy.id}" type="number" lang="en"></div>
+          <div class="field"><label>التاريخ</label>${renderDateInput('p-date-'+policy.id,todayISO())}</div>
+          <div class="field"><label>نوع الدفعة</label><select id="p-type-${policy.id}">${PAYMENT_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+          <div class="field"><label>ملاحظات</label><input id="p-notes-${policy.id}"></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn gold sm" onclick="submitPayment('${policy.id}')">إضافة دفعة</button>
+        </div>
+        <table style="margin-top:14px;background:#fff;">
+          <thead><tr><th>المبلغ</th><th>التاريخ</th><th>النوع</th><th>ملاحظات</th><th>إجراءات</th></tr></thead>
+          <tbody>
+          ${payments.length===0?`<tr class="empty-row"><td colspan="5">لا توجد دفعات بعد</td></tr>`:
+            payments.map(p=>`
+              <tr>
+                <td>${fmt(p.amount)} ₪</td>
+                <td>${fmtDate(p.date)}</td>
+                <td><span class="badge ${p.type==='شيك'?'gold':'gray'}">${esc(p.type)}</span></td>
+                <td>${esc(p.notes)||'-'}${p.type==='شيك'?`<br><span style="font-size:11.5px;color:var(--muted);">شيك رقم ${esc(p.checkNumber)} / ${esc(p.checkBank)} / استحقاق ${fmtDate(p.checkDueDate)}</span>`:''}${p.type==='شيك'&&p.checkStatus==='رجع'?`<br><span style="font-size:11.5px;font-weight:800;color:var(--red);">(شيك راجع)</span>`:''}</td>
+                <td class="actions-cell">
+                  <button class="btn sm outline" onclick="editPayment('${p.id}')">تعديل</button>
+                  <button class="btn sm danger" onclick="deletePayment('${p.id}')">حذف</button>
+                </td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="summary-row" style="margin-top:16px;">
+        <div class="stat"><span class="lbl">سعر التأمين المتفق عليه</span><div class="num">${fmt(policy.agreedPrice)} ₪</div></div>
+        <div class="stat paid"><span class="lbl">مجموع الدفعات</span><div class="num">${fmt(paid)} ₪</div></div>
+        <div class="stat remaining"><span class="lbl">المتبقي</span><div class="num">${fmt(remaining)} ₪</div></div>
+      </div>
+    </div>
+  `;
+}
+
+/* --- payments --- */
+function submitPayment(policyId){
+  const amount=document.getElementById('p-amount-'+policyId).value;
+  const date=document.getElementById('p-date-'+policyId).value;
+  const type=document.getElementById('p-type-'+policyId).value;
+  const notes=document.getElementById('p-notes-'+policyId).value.trim();
+  if(!amount){alert('الرجاء إدخال المبلغ');return;}
+  if(type==='شيك'){
+    openCheckModal({policyId,amount,date,notes},null);
+  }else{
+    DB.payments.push({id:uid(),policyId,amount,date,type,notes});
+    saveKey('payments');renderApp();
+  }
+}
+function editPayment(id){
+  const p=DB.payments.find(x=>x.id===id);
+  if(!p)return;
+  if(p.type==='شيك'){
+    openCheckModal(p,id);
+  }else{
+    openSimplePaymentModal(p,id);
+  }
+}
+function deletePayment(id){
+  confirmAction('هل تريد حذف هذه الدفعة؟',()=>{
+    DB.payments=DB.payments.filter(p=>p.id!==id);
+    saveKey('payments');renderApp();
+  });
+}
+function openSimplePaymentModal(base,editId){
+  document.getElementById('modal-root').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h3>تعديل الدفعة</h3>
+        <div class="grid cols-2">
+          <div class="field"><label>المبلغ</label><input id="m-amount" type="number" lang="en" value="${esc(base.amount)}"></div>
+          <div class="field"><label>التاريخ</label>${renderDateInput('m-date',base.date)}</div>
+          <div class="field"><label>نوع الدفعة</label><select id="m-type">${PAYMENT_TYPES.map(t=>`<option ${base.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+          <div class="field"><label>ملاحظات</label><input id="m-notes" value="${esc(base.notes)||''}"></div>
+        </div>
+        <div class="modal-close-row">
+          <button class="btn outline" onclick="closeModal()">إلغاء</button>
+          <button class="btn gold" onclick="saveSimplePaymentModal('${base.policyId}','${editId}')">حفظ</button>
+        </div>
+      </div>
+    </div>`;
+}
+function saveSimplePaymentModal(policyId,editId){
+  const type=document.getElementById('m-type').value;
+  if(type==='شيك'){
+    const base={policyId,amount:document.getElementById('m-amount').value,date:document.getElementById('m-date').value,notes:document.getElementById('m-notes').value.trim()};
+    closeModal();
+    openCheckModal(base,editId);
+    return;
+  }
+  const data={policyId,amount:document.getElementById('m-amount').value,date:document.getElementById('m-date').value,type,notes:document.getElementById('m-notes').value.trim()};
+  const p=DB.payments.find(x=>x.id===editId);
+  Object.assign(p,data);
+  saveKey('payments');closeModal();renderApp();
+}
+function openCheckModal(base,editId){
+  const isEdit=!!editId;
+  const existing=isEdit?DB.payments.find(x=>x.id===editId):null;
+  document.getElementById('modal-root').innerHTML=`
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h3>بيانات الشيك</h3>
+        <div class="grid cols-2">
+          <div class="field"><label>قيمة الشيك</label><input id="ck-value" type="number" lang="en" value="${esc(existing?existing.amount:base.amount||'')}"></div>
+          <div class="field"><label>تاريخ الاستحقاق</label>${renderDateInput('ck-due',existing?existing.checkDueDate:'')}</div>
+          <div class="field"><label>اسم صاحب الشيك</label><input id="ck-owner" value="${esc(existing?existing.checkOwnerName:'')}"></div>
+          <div class="field"><label>البنك</label><input id="ck-bank" value="${esc(existing?existing.checkBank:'')}"></div>
+          <div class="field"><label>رقم الشيك</label><input id="ck-number" lang="en" value="${esc(existing?existing.checkNumber:'')}" oninput="this.value=toEnglishDigits(this.value)"></div>
+          <div class="field"><label>حالة الشيك</label>
+            <select id="ck-status">${CHECK_STATUSES.map(s=>`<option ${existing&&existing.checkStatus===s?'selected':''}>${s}</option>`).join('')}</select>
+          </div>
+          <div class="field" style="grid-column:1/-1;"><label>ملاحظات</label><input id="ck-notes" value="${esc(existing?existing.notes:base.notes||'')}"></div>
+        </div>
+        <div class="modal-close-row">
+          <button class="btn outline" onclick="closeModal()">إلغاء</button>
+          <button class="btn gold" onclick="saveCheckModal('${base.policyId}','${editId||''}','${esc(base.date||(existing?existing.date:todayISO()))}')">حفظ الشيك</button>
+        </div>
+      </div>
+    </div>`;
+}
+function saveCheckModal(policyId,editId,paymentDate){
+  const value=document.getElementById('ck-value').value;
+  const due=document.getElementById('ck-due').value;
+  const owner=document.getElementById('ck-owner').value.trim();
+  const bank=document.getElementById('ck-bank').value.trim();
+  const number=document.getElementById('ck-number').value.trim();
+  const status=document.getElementById('ck-status').value;
+  const notes=document.getElementById('ck-notes').value.trim();
+  if(!value){alert('الرجاء إدخال قيمة الشيك');return;}
+  const data={
+    policyId,amount:value,date:paymentDate||todayISO(),type:'شيك',notes,
+    checkDueDate:due,checkOwnerName:owner,checkBank:bank,checkNumber:number,checkStatus:status||'قيد الانتظار'
+  };
+  if(editId){
+    Object.assign(DB.payments.find(p=>p.id===editId),data);
+  }else{
+    DB.payments.push({id:uid(),...data});
+  }
+  saveKey('payments');closeModal();renderApp();
+}
+
+/* --- print / whatsapp for a policy --- */
+function printPolicy(policyId){
+  const policy=getPolicy(policyId);const v=getVehicle(policy.vehicleId);const c=getCustomer(v.customerId);
+  const payments=paymentsOfPolicy(policyId);const paid=sumPayments(policyId);
+  const remaining=(Number(policy.agreedPrice)||0)-paid;
+  const type=getVehicleType(v.vehicleTypeId);
+  const html=`
+    <h2>مكتب يطا للتأمين - تفاصيل تأمين مركبة</h2>
+    <p><strong>العميل:</strong> ${esc(c.name)} &nbsp; | &nbsp; <strong>رقم الهوية:</strong> ${esc(c.nationalId)} &nbsp; | &nbsp; <strong>واتساب:</strong> ${esc(c.whatsapp)}</p>
+    <table>
+      <tr><th>رقم المركبة</th><td>${esc(v.vehicleNumber)}</td><th>الاستخدام</th><td>${esc(v.usage)}</td></tr>
+      <tr><th>النوع</th><td>${esc(type?type.name:'-')}</td><th>موديل السيارة</th><td>${esc(v.carModel)||'-'}</td></tr>
+      <tr><th>نوع التأمين</th><td>${esc(policy.insuranceType)}</td><th>قوة المحرك</th><td>${esc(v.enginePower)}</td></tr>
+      <tr><th>رقم البوليصة</th><td colspan="3">${esc(policy.policyNumber)||'-'}</td></tr>
+      <tr><th>سعر المركبة</th><td>${policy.insuranceType==='شامل+طرف ثالث'?fmt(policy.vehiclePrice)+' ₪':'-'}</td><th></th><td></td></tr>
+      <tr><th>بداية التأمين</th><td>${fmtDate(policy.startDate)}</td><th>نهاية التأمين</th><td>${fmtDate(policy.endDate)}</td></tr>
+      <tr><th>السعر المتفق عليه</th><td colspan="3">${fmt(policy.agreedPrice)} ₪</td></tr>
+    </table>
+    <h3 style="margin-top:18px;">الدفعات</h3>
+    <table>
+      <tr><th>المبلغ</th><th>التاريخ</th><th>النوع</th><th>ملاحظات</th></tr>
+      ${payments.map(p=>`<tr><td>${fmt(p.amount)} ₪</td><td>${fmtDate(p.date)}</td><td>${esc(p.type)}</td><td>${esc(p.notes)||'-'}${p.type==='شيك'&&p.checkStatus==='رجع'?' <strong style="color:#B23B32;">(شيك راجع)</strong>':''}</td></tr>`).join('')||'<tr><td colspan="4">لا توجد دفعات</td></tr>'}
+    </table>
+    <table style="margin-top:14px;">
+      <tr><th>سعر التأمين</th><td>${fmt(policy.agreedPrice)} ₪</td><th>مجموع الدفعات</th><td>${fmt(paid)} ₪</td><th>المتبقي</th><td>${fmt(remaining)} ₪</td></tr>
+    </table>
+    <p style="margin-top:24px;color:#666;font-size:12px;">تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+  `;
+  doPrint(html);
+}
+function whatsappPolicyReminder(policyId){
+  const policy=getPolicy(policyId);const v=getVehicle(policy.vehicleId);const c=getCustomer(v.customerId);
+  const paid=sumPayments(policyId);
+  const remaining=(Number(policy.agreedPrice)||0)-paid;
+  const text=`مرحباً ${c.name}،\nنود تذكيركم بخصوص المركبة رقم ${v.vehicleNumber}:\nتاريخ انتهاء التأمين: ${policy.endDate?fmtDate(policy.endDate):'غير محدد'}\nالمبلغ المتبقي: ${fmt(remaining)} شيكل\nمكتب يطا للتأمين`;
+  openWhatsapp(c.whatsapp,text);
+}
+function doPrint(html){
+  document.getElementById('print-area').innerHTML=html;
+  document.body.classList.add('printing');
+  window.print();
+}
+function exitPrint(){document.body.classList.remove('printing');document.getElementById('print-area').innerHTML='';}
+window.onafterprint=exitPrint;
+
+/* ============ PAGE: CHECKS ============ */
+function getAllChecks(){
+  return DB.payments.filter(p=>p.type==='شيك').map(p=>{
+    const policy=getPolicy(p.policyId);
+    const v=policy?getVehicle(policy.vehicleId):null;
+    const c=v?getCustomer(v.customerId):null;
+    return {p,policy,v,c};
+  }).filter(x=>x.v && x.c);
+}
+function renderChecksPage(main){
+  const checks=getAllChecks();
+  const term=UI.checksSearchTerm.trim().toLowerCase();
+  const filtered = term ? checks.filter(x=>
+      (x.c.name||'').toLowerCase().includes(term) ||
+      (x.p.checkOwnerName||'').toLowerCase().includes(term) ||
+      (x.v.vehicleNumber||'').toLowerCase().includes(term) ||
+      (x.p.checkNumber||'').toLowerCase().includes(term)
+    ) : checks;
+  const sorted=filtered.slice().sort((a,b)=>(a.p.checkDueDate||'').localeCompare(b.p.checkDueDate||''));
+  const total=sorted.reduce((s,x)=>s+(Number(x.p.amount)||0),0);
+
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>الشيكات</h2>
+      <p>متابعة جميع الشيكات المرتبطة بمركبات العملاء، والبحث عنها وطباعة تقرير بها</p>
+    </div>
+    <div class="card">
+      <div class="select-bar">
+        <div class="field">
+          <label>ابحث باسم صاحب المركبة، اسم صاحب الشيك، رقم المركبة أو رقم الشيك</label>
+          <input id="checks-search" placeholder="اكتب أي جزء من الاسم أو الرقم..." value="${esc(UI.checksSearchTerm)}" oninput="onChecksSearchInput(this.value)">
+        </div>
+      </div>
+      <div class="summary-row">
+        <div class="stat"><span class="lbl">عدد الشيكات</span><div class="num">${sorted.length}</div></div>
+        <div class="stat paid"><span class="lbl">إجمالي القيمة</span><div class="num">${fmt(total)} ₪</div></div>
+      </div>
+      <table>
+        <thead><tr>
+          <th>صاحب المركبة</th><th>رقم المركبة</th><th>اسم صاحب الشيك</th><th>قيمة الشيك</th>
+          <th>تاريخ الاستحقاق</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th><th>إجراءات</th>
+        </tr></thead>
+        <tbody>
+        ${sorted.length===0?`<tr class="empty-row"><td colspan="9">لا توجد شيكات مطابقة</td></tr>`:
+          sorted.map(({p,v,c})=>`
+            <tr>
+              <td>${esc(c.name)}</td>
+              <td>${esc(v.vehicleNumber)}</td>
+              <td>${esc(p.checkOwnerName)}</td>
+              <td>${fmt(p.amount)} ₪</td>
+              <td>${fmtDate(p.checkDueDate)}</td>
+              <td>${esc(p.checkNumber)}</td>
+              <td>${esc(p.checkBank)}</td>
+              <td>
+                <select onchange="updateCheckStatus('${p.id}',this.value)" style="width:auto;padding:5px 8px;font-size:12.5px;">
+                  ${CHECK_STATUSES.map(s=>`<option ${p.checkStatus===s?'selected':''}>${s}</option>`).join('')}
+                </select>
+              </td>
+              <td class="actions-cell">
+                <button class="btn sm outline" onclick="editPayment('${p.id}')">تعديل</button>
+                <button class="btn sm danger" onclick="deletePayment('${p.id}')">حذف</button>
+                <button class="btn sm" onclick="printCheck('${p.id}')">طباعة</button>
+                <button class="btn sm green" onclick="whatsappCheck('${p.id}')">واتساب</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="btn-row">
+        <button class="btn gold" onclick="printChecksReport()">طباعة تقرير PDF بجميع الشيكات المعروضة</button>
+      </div>
+    </div>
+  `;
+}
+function onChecksSearchInput(val){
+  UI.checksSearchTerm=val;
+  renderChecksPage(document.getElementById('main'));
+  const inp=document.getElementById('checks-search');
+  if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+}
+function updateCheckStatus(id,status){
+  const p=DB.payments.find(x=>x.id===id);
+  if(p){p.checkStatus=status;saveKey('payments');}
+}
+function printCheck(id){
+  const p=DB.payments.find(x=>x.id===id);const policy=getPolicy(p.policyId);const v=getVehicle(policy.vehicleId);const c=getCustomer(v.customerId);
+  const html=`
+    <h2>مكتب يطا للتأمين - إيصال شيك</h2>
+    <table>
+      <tr><th>صاحب المركبة</th><td>${esc(c.name)}</td><th>رقم المركبة</th><td>${esc(v.vehicleNumber)}</td></tr>
+      <tr><th>اسم صاحب الشيك</th><td>${esc(p.checkOwnerName)}</td><th>البنك</th><td>${esc(p.checkBank)}</td></tr>
+      <tr><th>رقم الشيك</th><td>${esc(p.checkNumber)}</td><th>قيمة الشيك</th><td>${fmt(p.amount)} ₪</td></tr>
+      <tr><th>تاريخ الاستحقاق</th><td>${fmtDate(p.checkDueDate)}</td><th>الحالة</th><td>${esc(p.checkStatus)}</td></tr>
+      <tr><th>ملاحظات</th><td colspan="3">${esc(p.notes)||'-'}</td></tr>
+    </table>
+    <p style="margin-top:24px;color:#666;font-size:12px;">تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+  `;
+  doPrint(html);
+}
+function whatsappCheck(id){
+  const p=DB.payments.find(x=>x.id===id);const policy=getPolicy(p.policyId);const v=getVehicle(policy.vehicleId);const c=getCustomer(v.customerId);
+  const text=`مرحباً،\nتفاصيل الشيك الخاص بالمركبة رقم ${v.vehicleNumber}:\nصاحب الشيك: ${p.checkOwnerName}\nقيمة الشيك: ${fmt(p.amount)} شيكل\nتاريخ الاستحقاق: ${fmtDate(p.checkDueDate)}\nالبنك: ${p.checkBank}\nرقم الشيك: ${p.checkNumber}\nالحالة: ${p.checkStatus}\nمكتب يطا للتأمين`;
+  openWhatsapp(c.whatsapp,text);
+}
+function printChecksReport(){
+  const checks=getAllChecks();
+  const term=UI.checksSearchTerm.trim().toLowerCase();
+  const filtered = term ? checks.filter(x=>
+      (x.c.name||'').toLowerCase().includes(term) ||
+      (x.p.checkOwnerName||'').toLowerCase().includes(term) ||
+      (x.v.vehicleNumber||'').toLowerCase().includes(term) ||
+      (x.p.checkNumber||'').toLowerCase().includes(term)
+    ) : checks;
+  const sorted=filtered.slice().sort((a,b)=>(a.p.checkDueDate||'').localeCompare(b.p.checkDueDate||''));
+  const total=sorted.reduce((s,x)=>s+(Number(x.p.amount)||0),0);
+  const html=`
+    <h2>مكتب يطا للتأمين - تقرير الشيكات</h2>
+    ${term?`<p><strong>عامل البحث:</strong> ${esc(UI.checksSearchTerm)}</p>`:''}
+    <table>
+      <tr>
+        <th>صاحب المركبة</th><th>رقم المركبة</th><th>صاحب الشيك</th><th>القيمة</th>
+        <th>الاستحقاق</th><th>رقم الشيك</th><th>البنك</th><th>الحالة</th>
+      </tr>
+      ${sorted.map(({p,v,c})=>`<tr>
+        <td>${esc(c.name)}</td><td>${esc(v.vehicleNumber)}</td><td>${esc(p.checkOwnerName)}</td>
+        <td>${fmt(p.amount)} ₪</td><td>${fmtDate(p.checkDueDate)}</td><td>${esc(p.checkNumber)}</td>
+        <td>${esc(p.checkBank)}</td><td>${esc(p.checkStatus)}</td>
+      </tr>`).join('') || '<tr><td colspan="8">لا توجد شيكات</td></tr>'}
+    </table>
+    <p style="margin-top:16px;"><strong>عدد الشيكات:</strong> ${sorted.length} &nbsp; | &nbsp; <strong>إجمالي القيمة:</strong> ${fmt(total)} ₪</p>
+    <p style="margin-top:24px;color:#666;font-size:12px;">تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+  `;
+  doPrint(html);
+}
+
+/* ============ PAGE: ACCOUNTS ============ */
+function customerPoliciesWithRemaining(customerId){
+  const items=[];
+  vehiclesOfCustomer(customerId).forEach(v=>{
+    const type=getVehicleType(v.vehicleTypeId);
+    const c=getCustomer(customerId);
+    policiesOfVehicle(v.id).forEach(policy=>{
+      const remaining=(Number(policy.agreedPrice)||0)-sumPayments(policy.id);
+      items.push({c,v,type,policy,remaining});
+    });
+  });
+  return items;
+}
+function allAccountRows(){
+  const rows=[];
+  DB.customers.forEach(c=>{ rows.push(...customerPoliciesWithRemaining(c.id)); });
+  return rows;
+}
+function renderAccountsPage(main){
+  const term=UI.accountsSearchTerm.trim().toLowerCase();
+  let rows=allAccountRows();
+  if(term){
+    rows=rows.filter(r=>(r.c.name||'').toLowerCase().includes(term) || (r.c.nationalId||'').includes(term) || (r.v.vehicleNumber||'').toLowerCase().includes(term));
+  }
+  if(UI.accountsOnlyOutstanding) rows=rows.filter(r=>r.remaining>0);
+
+  const groupsMap=new Map();
+  rows.forEach(r=>{
+    if(!groupsMap.has(r.c.id))groupsMap.set(r.c.id,{c:r.c,items:[]});
+    groupsMap.get(r.c.id).items.push(r);
+  });
+  const groups=Array.from(groupsMap.values()).map(g=>({...g,total:g.items.reduce((s,i)=>s+i.remaining,0)}));
+  groups.sort((a,b)=>b.total-a.total);
+
+  const grandTotal=groups.reduce((s,g)=>s+g.total,0);
+
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>الحسابات</h2>
+      <p>المبلغ المتبقي على كل مركبة حسب فترة تأمينها. إذا كان لدى الشخص أكثر من مركبة، تُرسل رسالة واتساب واحدة تجمع كل الديون</p>
+    </div>
+    <div class="card">
+      <div class="select-bar">
+        <div class="field">
+          <label>ابحث بالاسم، رقم الهوية أو رقم المركبة</label>
+          <input id="accounts-search" placeholder="اكتب أي جزء من الاسم أو الرقم..." value="${esc(UI.accountsSearchTerm)}" oninput="onAccountsSearchInput(this.value)">
+        </div>
+        <div class="field" style="flex:0 0 auto;">
+          <label>&nbsp;</label>
+          <label style="display:flex;align-items:center;gap:7px;font-weight:600;color:var(--text);cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${UI.accountsOnlyOutstanding?'checked':''} onchange="toggleAccountsOutstanding(this.checked)">
+            إظهار من عليه مبلغ متبقٍ فقط
+          </label>
+        </div>
+      </div>
+      <div class="summary-row">
+        <div class="stat"><span class="lbl">عدد الأشخاص</span><div class="num">${groups.length}</div></div>
+        <div class="stat"><span class="lbl">عدد المركبات</span><div class="num">${rows.length}</div></div>
+        <div class="stat remaining"><span class="lbl">إجمالي المتبقي</span><div class="num">${fmt(grandTotal)} ₪</div></div>
+      </div>
+      <table>
+        <thead><tr><th>الاسم</th><th>رقم المركبة</th><th>نوع المركبة</th><th>فترة التأمين</th><th>المتبقي</th><th>رسالة واتساب</th></tr></thead>
+        <tbody>
+        ${groups.length===0?`<tr class="empty-row"><td colspan="6">لا توجد نتائج مطابقة</td></tr>`:
+          groups.map(g=>g.items.map((r,idx)=>`
+            <tr>
+              ${idx===0?`<td rowspan="${g.items.length}" style="font-weight:700;vertical-align:top;">${esc(g.c.name)}</td>`:''}
+              <td>${esc(r.v.vehicleNumber)}</td>
+              <td>${esc(r.type?r.type.name:'-')}</td>
+              <td>${fmtDate(r.policy.startDate)} إلى ${fmtDate(r.policy.endDate)}</td>
+              <td><span class="badge ${r.remaining>0?'red':'green'}">${fmt(r.remaining)} ₪</span></td>
+              ${idx===0?`<td rowspan="${g.items.length}" style="vertical-align:top;">
+                ${g.items.length>1?`<div style="font-weight:800;color:var(--red);margin-bottom:8px;">إجمالي الديون: ${fmt(g.total)} ₪</div>`:''}
+                <button class="btn sm green" onclick="whatsappCustomerDebts('${g.c.id}')">${g.items.length>1?'رسالة واتساب بكل الديون':'رسالة واتساب'}</button>
+              </td>`:''}
+            </tr>`).join('')
+          ).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function whatsappCustomerDebts(customerId){
+  const c=getCustomer(customerId);
+  const items=customerPoliciesWithRemaining(customerId).filter(i=>i.remaining>0);
+  const total=items.reduce((s,i)=>s+i.remaining,0);
+  const lines=items.map(i=>`- مركبة رقم ${i.v.vehicleNumber} (${i.type?i.type.name:'-'}) — فترة ${fmtDate(i.policy.startDate)} إلى ${fmtDate(i.policy.endDate)}: ${fmt(i.remaining)} شيكل`).join('\n');
+  const text=`مرحباً ${c.name}،\nنود تذكيركم بالمبالغ المتبقية على مركباتكم لدى مكتب يطا للتأمين:\n${lines || 'لا يوجد مبلغ متبقٍ'}\nإجمالي المتبقي: ${fmt(total)} شيكل\nمكتب يطا للتأمين`;
+  openWhatsapp(c.whatsapp,text);
+}
+function onAccountsSearchInput(val){
+  UI.accountsSearchTerm=val;
+  renderAccountsPage(document.getElementById('main'));
+  const inp=document.getElementById('accounts-search');
+  if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}
+}
+function toggleAccountsOutstanding(val){UI.accountsOnlyOutstanding=val;renderApp();}
+
+/* ============ PAGE: EXPIRY ALERTS ============ */
+function renderExpiryPage(main){
+  if(!UI.expiryFrom) UI.expiryFrom=todayISO();
+  if(!UI.expiryTo) UI.expiryTo=addDaysISO(UI.expiryFrom,30);
+
+  const from=UI.expiryFrom, to=UI.expiryTo;
+  const results = DB.policies
+    .filter(p=>p.endDate && p.endDate>=from && p.endDate<=to)
+    .map(policy=>{
+      const v=getVehicle(policy.vehicleId);
+      const c=v?getCustomer(v.customerId):null;
+      const type=v?getVehicleType(v.vehicleTypeId):null;
+      const remaining=(Number(policy.agreedPrice)||0)-sumPayments(policy.id);
+      return {policy,v,c,type,remaining};
+    })
+    .filter(x=>x.v && x.c)
+    .sort((a,b)=>(a.policy.endDate||'').localeCompare(b.policy.endDate||''));
+
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>تنبيه انتهاء التأمين</h2>
+      <p>حدد فترة زمنية لعرض المركبات التي ينتهي تأمينها خلالها، وإرسال تذكير واتساب لأصحابها</p>
+    </div>
+    <div class="card">
+      <div class="grid cols-3">
+        <div class="field"><label>من تاريخ</label>${renderDateInput('expiry-from',from,'setExpiryFrom')}</div>
+        <div class="field"><label>إلى تاريخ</label>${renderDateInput('expiry-to',to,'setExpiryTo')}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn sm outline" onclick="setExpiryPreset(7)">خلال 7 أيام</button>
+        <button class="btn sm outline" onclick="setExpiryPreset(30)">خلال 30 يوماً</button>
+        <button class="btn sm outline" onclick="setExpiryPreset(60)">خلال 60 يوماً</button>
+      </div>
+      <div class="summary-row" style="margin-top:14px;">
+        <div class="stat"><span class="lbl">عدد المركبات</span><div class="num">${results.length}</div></div>
+      </div>
+      <table>
+        <thead><tr><th>اسم العميل</th><th>رقم الواتس</th><th>رقم المركبة</th><th>النوع</th><th>تاريخ الانتهاء</th><th>المتبقي</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        ${results.length===0?`<tr class="empty-row"><td colspan="7">لا توجد مركبات ينتهي تأمينها خلال هذه الفترة</td></tr>`:
+          results.map(x=>`
+            <tr>
+              <td>${esc(x.c.name)}</td>
+              <td>${esc(x.c.whatsapp)}</td>
+              <td>${esc(x.v.vehicleNumber)}</td>
+              <td>${esc(x.type?x.type.name:'-')}</td>
+              <td>${fmtDate(x.policy.endDate)}</td>
+              <td><span class="badge ${x.remaining>0?'red':'green'}">${fmt(x.remaining)} ₪</span></td>
+              <td class="actions-cell">
+                <button class="btn sm green" onclick="whatsappPolicyReminder('${x.policy.id}')">إرسال رسالة انتهاء التأمين</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="btn-row">
+        <button class="btn gold" onclick="printExpiryReport()">طباعة تقرير PDF بالنتائج</button>
+      </div>
+    </div>
+  `;
+}
+function setExpiryFrom(val){UI.expiryFrom=val;renderApp();}
+function setExpiryTo(val){UI.expiryTo=val;renderApp();}
+function setExpiryPreset(days){UI.expiryFrom=todayISO();UI.expiryTo=addDaysISO(UI.expiryFrom,days);renderApp();}
+function printExpiryReport(){
+  const from=UI.expiryFrom, to=UI.expiryTo;
+  const results = DB.policies
+    .filter(p=>p.endDate && p.endDate>=from && p.endDate<=to)
+    .map(policy=>{
+      const v=getVehicle(policy.vehicleId);
+      const c=v?getCustomer(v.customerId):null;
+      const type=v?getVehicleType(v.vehicleTypeId):null;
+      const remaining=(Number(policy.agreedPrice)||0)-sumPayments(policy.id);
+      return {policy,v,c,type,remaining};
+    })
+    .filter(x=>x.v && x.c)
+    .sort((a,b)=>(a.policy.endDate||'').localeCompare(b.policy.endDate||''));
+  const html=`
+    <h2>مكتب يطا للتأمين - تقرير المركبات المنتهية</h2>
+    <p><strong>الفترة:</strong> من ${fmtDate(from)} إلى ${fmtDate(to)}</p>
+    <table>
+      <tr><th>اسم العميل</th><th>رقم الواتس</th><th>رقم المركبة</th><th>النوع</th><th>تاريخ الانتهاء</th><th>المتبقي</th></tr>
+      ${results.map(x=>`<tr>
+        <td>${esc(x.c.name)}</td><td>${esc(x.c.whatsapp)}</td><td>${esc(x.v.vehicleNumber)}</td>
+        <td>${esc(x.type?x.type.name:'-')}</td><td>${fmtDate(x.policy.endDate)}</td><td>${fmt(x.remaining)} ₪</td>
+      </tr>`).join('') || '<tr><td colspan="6">لا توجد نتائج</td></tr>'}
+    </table>
+    <p style="margin-top:16px;"><strong>عدد المركبات:</strong> ${results.length}</p>
+    <p style="margin-top:24px;color:#666;font-size:12px;">تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+  `;
+  doPrint(html);
+}
+
+/* ============ PAGE: DAILY INSURED & COLLECTED REPORT ============ */
+function dailyReportRows(day){
+  return DB.policies
+    .filter(p=>p.startDate===day)
+    .map(policy=>{
+      const v=getVehicle(policy.vehicleId);
+      const c=v?getCustomer(v.customerId):null;
+      const type=v?getVehicleType(v.vehicleTypeId):null;
+      const collected=sumPayments(policy.id);
+      return {policy,v,c,type,collected};
+    })
+    .filter(x=>x.v && x.c);
+}
+function renderReportPage(main){
+  if(!UI.reportDate) UI.reportDate=todayISO();
+  const rows=dailyReportRows(UI.reportDate);
+  const totalAgreed=rows.reduce((s,x)=>s+(Number(x.policy.agreedPrice)||0),0);
+  const totalCollected=rows.reduce((s,x)=>s+x.collected,0);
+
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>المؤمَّن والمقبوض</h2>
+      <p>لكل يوم: مجموع مبالغ التأمينات التي أُنجزت ومجموع المبالغ التي قُبضت فعلياً منها</p>
+    </div>
+    <div class="card">
+      <div class="grid cols-3">
+        <div class="field"><label>اختر اليوم</label>${renderDateInput('report-date',UI.reportDate,'setReportDate')}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn sm outline" onclick="setReportDate('${todayISO()}')">اليوم</button>
+        <button class="btn sm outline" onclick="setReportDate('${addDaysISO(todayISO(),-1)}')">أمس</button>
+      </div>
+      <div class="summary-row" style="margin-top:14px;">
+        <div class="stat"><span class="lbl">عدد التأمينات المنجزة</span><div class="num">${rows.length}</div></div>
+        <div class="stat"><span class="lbl">مجموع المبالغ المتفق عليها</span><div class="num">${fmt(totalAgreed)} ₪</div></div>
+        <div class="stat paid"><span class="lbl">مجموع المقبوض فعلياً</span><div class="num">${fmt(totalCollected)} ₪</div></div>
+      </div>
+      <table>
+        <thead><tr><th>اسم صاحب المركبة</th><th>نوع المركبة</th><th>المبلغ المتفق عليه</th><th>المقبوض</th></tr></thead>
+        <tbody>
+        ${rows.length===0?`<tr class="empty-row"><td colspan="4">لا توجد تأمينات أُنجزت في هذا اليوم</td></tr>`:
+          rows.map(x=>`
+            <tr>
+              <td>${esc(x.c.name)}</td>
+              <td>${esc(x.type?x.type.name:'-')}</td>
+              <td>${fmt(x.policy.agreedPrice)} ₪</td>
+              <td><span class="badge ${x.collected>=(Number(x.policy.agreedPrice)||0)?'green':'red'}">${fmt(x.collected)} ₪</span></td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="btn-row">
+        <button class="btn gold" onclick="printDailyReport()">طباعة تقرير PDF لهذا اليوم</button>
+      </div>
+    </div>
+  `;
+}
+function setReportDate(val){UI.reportDate=val;renderApp();}
+function printDailyReport(){
+  const rows=dailyReportRows(UI.reportDate);
+  const totalAgreed=rows.reduce((s,x)=>s+(Number(x.policy.agreedPrice)||0),0);
+  const totalCollected=rows.reduce((s,x)=>s+x.collected,0);
+  const html=`
+    <h2>مكتب يطا للتأمين - تقرير المؤمَّن والمقبوض</h2>
+    <p><strong>اليوم:</strong> ${fmtDate(UI.reportDate)}</p>
+    <table>
+      <tr><th>اسم صاحب المركبة</th><th>نوع المركبة</th><th>المبلغ المتفق عليه</th><th>المقبوض</th></tr>
+      ${rows.map(x=>`<tr>
+        <td>${esc(x.c.name)}</td><td>${esc(x.type?x.type.name:'-')}</td>
+        <td>${fmt(x.policy.agreedPrice)} ₪</td><td>${fmt(x.collected)} ₪</td>
+      </tr>`).join('') || '<tr><td colspan="4">لا توجد نتائج</td></tr>'}
+    </table>
+    <p style="margin-top:16px;"><strong>مجموع المبالغ المتفق عليها:</strong> ${fmt(totalAgreed)} ₪ &nbsp; | &nbsp; <strong>مجموع المقبوض فعلياً:</strong> ${fmt(totalCollected)} ₪</p>
+    <p style="margin-top:24px;color:#666;font-size:12px;">تاريخ الطباعة: ${fmtDate(todayISO())}</p>
+  `;
+  doPrint(html);
+}
+
+/* ============ PAGE: GENERAL NOTES ============ */
+function renderNotesPage(main){
+  const editing=UI.editingNoteId?DB.generalNotes.find(n=>n.id===UI.editingNoteId):null;
+  const sorted=DB.generalNotes.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  main.innerHTML=`
+    <div class="page-head">
+      <h2>ملاحظات عامة</h2>
+      <p>تدوين أي ملاحظة بتاريخها، مع إمكانية التعديل والحذف لاحقاً</p>
+    </div>
+    <div class="card">
+      <h3>${editing?'تعديل ملاحظة':'إضافة ملاحظة جديدة'}</h3>
+      <div class="grid cols-2">
+        <div class="field"><label>التاريخ</label>${renderDateInput('n-date',editing?editing.date:todayISO())}</div>
+      </div>
+      <div class="field" style="margin-top:12px;"><label>الملاحظة</label><textarea id="n-text" rows="3" placeholder="اكتب الملاحظة هنا...">${esc(editing?editing.text:'')}</textarea></div>
+      <div class="btn-row">
+        <button class="btn gold" onclick="submitNote()">${editing?'تحديث الملاحظة':'إضافة الملاحظة'}</button>
+        ${editing?'<button class="btn outline" onclick="cancelNoteEdit()">إلغاء</button>':''}
+      </div>
+    </div>
+    <div class="card">
+      <h3>الملاحظات المسجلة (${sorted.length})</h3>
+      <table>
+        <thead><tr><th style="width:140px;">التاريخ</th><th>الملاحظة</th><th>إجراءات</th></tr></thead>
+        <tbody>
+        ${sorted.length===0?`<tr class="empty-row"><td colspan="3">لا توجد ملاحظات بعد</td></tr>`:
+          sorted.map(n=>`
+            <tr>
+              <td>${fmtDate(n.date)}</td>
+              <td style="white-space:pre-wrap;">${esc(n.text)}</td>
+              <td class="actions-cell">
+                <button class="btn sm outline" onclick="editNote('${n.id}')">تعديل</button>
+                <button class="btn sm danger" onclick="deleteNote('${n.id}')">حذف</button>
+              </td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+function submitNote(){
+  const date=document.getElementById('n-date').value || todayISO();
+  const text=document.getElementById('n-text').value.trim();
+  if(!text){alert('الرجاء كتابة نص الملاحظة');return;}
+  if(UI.editingNoteId){
+    const n=DB.generalNotes.find(x=>x.id===UI.editingNoteId);
+    n.date=date;n.text=text;
+    UI.editingNoteId=null;
+  }else{
+    DB.generalNotes.push({id:uid(),date,text});
+  }
+  saveKey('generalNotes');renderApp();
+}
+function editNote(id){UI.editingNoteId=id;renderApp();window.scrollTo(0,0);}
+function cancelNoteEdit(){UI.editingNoteId=null;renderApp();}
+function deleteNote(id){
+  confirmAction('هل تريد حذف هذه الملاحظة؟',()=>{
+    DB.generalNotes=DB.generalNotes.filter(n=>n.id!==id);
+    saveKey('generalNotes');renderApp();
+  });
+}
+
+/* ============ INIT ============ */
+document.getElementById('app').innerHTML='<div style="padding:40px;font-family:Cairo,sans-serif;color:#6D7482;">... جاري التحميل</div>';
+loadAll().catch(err=>{
+  console.error(err);
+  document.getElementById('app').innerHTML='<div style="padding:40px;font-family:Cairo,sans-serif;color:#B23B32;">حدث خطأ أثناء تحميل البيانات. الرجاء إعادة تحميل الصفحة.</div>';
+});
+</script>
+</body>
+</html>
